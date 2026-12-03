@@ -1,0 +1,202 @@
+import type { AlbumStats } from "../types";
+import { genreFor, type Preset } from "../genre";
+
+export type Mode = "major" | "dorian" | "minor";
+
+export type Score = {
+  seed: number;
+  preset: Preset;
+  bpm: number;
+  beatsPerBar: 2 | 4;
+  stepNote: "8n" | "16n";
+  rootMidi: number;
+  keyName: string;
+  mode: Mode;
+  scale: number[];
+  swing: number;
+  glitch: number;
+  reverbDecay: number;
+  reverbWet: number;
+  voices: number;
+  bars: number;
+  energy: number[];
+  hits: number[][];
+  future: boolean[];
+  progression: number[];
+  motif: number[];
+  motifLetters: string[];
+  layers: { name: string; gain: number }[];
+  barSeconds: number;
+  duration: number;
+};
+
+const SCALES: Record<Mode, number[]> = {
+  major: [0, 2, 4, 5, 7, 9, 11],
+  dorian: [0, 2, 3, 5, 7, 9, 10],
+  minor: [0, 2, 3, 5, 7, 8, 10],
+};
+
+const NOTE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+
+const TEMPO: Record<Preset, [number, number]> = {
+  synthwave: [96, 118],
+  lofi: [72, 88],
+  techno: [124, 136],
+  house: [118, 126],
+  chiptune: [132, 150],
+  jazz: [88, 112],
+  dnb: [168, 176],
+  ambient: [62, 74],
+  dreampop: [84, 100],
+};
+
+const PROGRESSIONS: Record<Mode, number[][]> = {
+  major: [
+    [0, 4, 5, 3],
+    [0, 5, 3, 4],
+    [0, 3, 5, 4],
+    [3, 4, 0, 5],
+  ],
+  dorian: [
+    [0, 3, 0, 4],
+    [1, 4, 0, 0],
+    [0, 6, 3, 0],
+  ],
+  minor: [
+    [0, 5, 2, 6],
+    [0, 3, 5, 4],
+    [0, 6, 5, 6],
+    [5, 6, 0, 0],
+  ],
+};
+
+export function hashString(input: string) {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+export function rng(seed: number) {
+  let a = seed || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+export function nightShare(hours: number[]) {
+  const total = hours.reduce((s, h) => s + h, 0) || 1;
+  const night = [22, 23, 0, 1, 2, 3, 4].reduce((s, h) => s + hours[h], 0);
+  return night / total;
+}
+
+export function peakHour(hours: number[]) {
+  let best = 0;
+  hours.forEach((v, i) => {
+    if (v > hours[best]) best = i;
+  });
+  return hours[best] > 0 ? best : null;
+}
+
+export function buildScore(stats: AlbumStats): Score {
+  const seed = hashString(`${stats.login}:${stats.year}`);
+  const rand = rng(seed);
+  const { preset } = genreFor(stats);
+
+  const activity = Math.log10(stats.totals.contributions + 1) / Math.log10(4000);
+  const [lo, hi] = TEMPO[preset];
+  const bpm = Math.round(lo + (hi - lo) * clamp(activity, 0, 1));
+  const beatsPerBar = bpm >= 100 ? 4 : 2;
+
+  const night = nightShare(stats.hours);
+  const mode: Mode = preset === "jazz" ? "dorian" : night > 0.33 ? "minor" : night > 0.18 ? "dorian" : "major";
+  const rootPc = seed % 12;
+  const rootMidi = 36 + rootPc + (rootPc < 4 ? 12 : 0);
+
+  const weekend = (stats.weekdays[0] + stats.weekdays[6]) / (stats.weekdays.reduce((s, v) => s + v, 0) || 1);
+  const swing = preset === "techno" || preset === "chiptune" ? 0 : clamp(weekend * 1.4, 0, 0.6);
+
+  const fixRatio = stats.sample.commits ? stats.sample.kinds.fix / stats.sample.commits : 0;
+  const glitch = clamp(fixRatio * 1.6 + stats.sample.wip * 0.01, 0, 0.6);
+
+  const stars = stats.repos.reduce((s, r) => s + r.stars, 0);
+  const stage = clamp(Math.log10(stars + 1) / 4, 0, 1);
+
+  const collab = stats.totals.pullRequests + stats.totals.reviews;
+  const voices = 2 + Math.round(clamp(Math.log2(collab + 1) / 2, 0, 3));
+
+  const bars = Math.floor(stats.calendar.length / 7);
+  const weekTotals = Array.from({ length: bars }, (_, b) =>
+    stats.calendar.slice(b * 7, b * 7 + 7).reduce((s, v) => s + Math.max(0, v), 0),
+  );
+  const future = Array.from({ length: bars }, (_, b) => stats.calendar.slice(b * 7, b * 7 + 7).every((v) => v < 0));
+  const sorted = [...weekTotals].filter((v) => v > 0).sort((a, b) => a - b);
+  const ref = sorted[Math.floor(sorted.length * 0.9)] || 1;
+  const energy = weekTotals.map((v) => clamp(Math.sqrt(v / ref), 0, 1));
+
+  const dayRef = Math.max(1, ...stats.calendar);
+  const hits = Array.from({ length: bars }, (_, b) => {
+    const days = stats.calendar.slice(b * 7, b * 7 + 7).map((v) => (v > 0 ? clamp(Math.sqrt(v / dayRef) + 0.25, 0, 1) : 0));
+    return [...days, days[6] > 0 && days[0] > 0 ? 0.5 : 0];
+  });
+
+  const choices = PROGRESSIONS[mode];
+  const progression = choices[Math.floor(rand() * choices.length)];
+
+  const motifLetters = stats.login.replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 8).split("");
+  const motif = Array.from({ length: 8 }, (_, i) => {
+    const ch = motifLetters[i];
+    if (!ch) return -1;
+    return ch.charCodeAt(0) % 9;
+  });
+
+  const layers = stats.languages.slice(0, 4).map((l) => ({ name: l.name, gain: clamp(0.35 + l.share, 0.35, 1) }));
+
+  const barSeconds = (beatsPerBar * 60) / bpm;
+
+  return {
+    seed,
+    preset,
+    bpm,
+    beatsPerBar,
+    stepNote: beatsPerBar === 4 ? "8n" : "16n",
+    rootMidi,
+    keyName: `${NOTE_NAMES[rootPc]} ${mode === "major" ? "major" : mode === "minor" ? "minor" : "dorian"}`,
+    mode,
+    scale: SCALES[mode],
+    swing,
+    glitch,
+    reverbDecay: 1.5 + stage * 6,
+    reverbWet: 0.18 + stage * 0.27,
+    voices,
+    bars,
+    energy,
+    hits,
+    future,
+    progression,
+    motif,
+    motifLetters,
+    layers,
+    barSeconds,
+    duration: bars * barSeconds + 4,
+  };
+}
+
+export function degreeToMidi(score: Pick<Score, "rootMidi" | "scale">, degree: number, octave = 0) {
+  const len = score.scale.length;
+  const oct = Math.floor(degree / len);
+  const idx = ((degree % len) + len) % len;
+  return score.rootMidi + score.scale[idx] + 12 * (oct + octave);
+}
+
+export function chordAt(score: Score, bar: number, size = 3) {
+  const root = score.progression[Math.floor(bar / 2) % score.progression.length];
+  return Array.from({ length: size }, (_, i) => degreeToMidi(score, root + i * 2, 1));
+}
