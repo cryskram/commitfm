@@ -5,10 +5,11 @@ import { currentSession, signIn, signOut } from "@/auth";
 export function Masthead({ redirectTo = "/" }: { redirectTo?: string }) {
   return (
     <header className="mx-auto flex max-w-6xl items-baseline justify-between gap-4 px-4 pt-5 whitespace-nowrap sm:px-8">
-      <Link href="/" className="display text-[1.35rem] sm:text-[2rem]">
+      <Link href="/" className="deck-type flex items-center gap-2 text-[1.05rem] sm:text-[1.35rem]">
+        <span aria-hidden className="inline-block size-2.5 rounded-full bg-rec shadow-[0_0_8px_2px_rgb(255_77_61/0.6)]" />
         commitFM
       </Link>
-      <nav className="flex items-baseline gap-4 text-[0.95rem] sm:gap-7 sm:text-base">
+      <nav className="flex items-baseline gap-4 text-[0.98rem] sm:gap-7 sm:text-[1.05rem]">
         <Link href="/wall" className="link">
           The wall
         </Link>
@@ -26,7 +27,7 @@ async function Account({ redirectTo }: { redirectTo: string }) {
     return (
       <span className="flex items-baseline gap-5">
         <Link href={`/@${session.login}`} className="link">
-          Your record
+          Your tape
         </Link>
         <form
           action={async () => {
