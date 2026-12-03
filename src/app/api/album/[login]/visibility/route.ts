@@ -1,0 +1,26 @@
+import { NextResponse } from "next/server";
+import { viewer } from "@/auth";
+import { loadRecord, setVisibility } from "@/lib/album";
+import { badLogin, loginFrom } from "@/lib/request";
+import type { Visibility } from "@/lib/types";
+
+const ALLOWED: Visibility[] = ["hidden", "link", "wall"];
+
+export async function POST(req: Request, ctx: { params: Promise<{ login: string }> }) {
+  const login = await loginFrom(ctx.params);
+  if (!login) return badLogin();
+  const who = await viewer(req);
+  if (who?.login !== login) {
+    return NextResponse.json({ error: "forbidden", message: "Only the owner can change who sees this album." }, { status: 403 });
+  }
+  const { visibility } = (await req.json().catch(() => ({}))) as { visibility?: Visibility };
+  if (!visibility || !ALLOWED.includes(visibility)) {
+    return NextResponse.json({ error: "bad-visibility", message: "Pick hidden, link or wall." }, { status: 400 });
+  }
+  const record = await loadRecord(login);
+  if (!record?.ownerStats) {
+    return NextResponse.json({ error: "no-album", message: "Press your album while signed in first." }, { status: 409 });
+  }
+  await setVisibility(login, visibility);
+  return NextResponse.json({ visibility });
+}

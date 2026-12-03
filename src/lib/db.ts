@@ -1,0 +1,43 @@
+import { MongoClient, type Collection } from "mongodb";
+import type { AlbumRecord } from "./types";
+
+const globalForMongo = globalThis as unknown as {
+  _mongo?: Promise<MongoClient>;
+  _indexes?: Promise<unknown>;
+};
+
+export function hasDatabase() {
+  return Boolean(process.env.MONGODB_URI);
+}
+
+function client() {
+  const uri = process.env.MONGODB_URI;
+  if (!uri) throw new Error("MONGODB_URI is not set");
+  globalForMongo._mongo ??= new MongoClient(uri, {
+    maxPoolSize: 5,
+    serverSelectionTimeoutMS: 5000,
+    appName: "commitfm",
+  }).connect();
+  return globalForMongo._mongo;
+}
+
+export async function albums(): Promise<Collection<AlbumRecord>> {
+  const db = (await client()).db(process.env.MONGODB_DB ?? "commitfm");
+  const col = db.collection<AlbumRecord>("albums");
+  globalForMongo._indexes ??= Promise.all([
+    col.createIndex({ login: 1, year: 1 }, { unique: true }),
+    col.createIndex({ year: 1, visibility: 1, likes: -1 }),
+    col.createIndex({ year: 1, visibility: 1, genre: 1, likes: -1 }),
+  ]).catch(() => {
+    globalForMongo._indexes = undefined;
+  });
+  await globalForMongo._indexes;
+  return col;
+}
+
+export async function pingDatabase() {
+  const c = await client();
+  const started = performance.now();
+  await c.db("admin").command({ ping: 1 });
+  return Math.round(performance.now() - started);
+}
