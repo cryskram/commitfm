@@ -7,15 +7,19 @@ commitFM presses a year on GitHub into a vinyl record you can play, scratch and 
 ## Features
 
 - **A song from your year.** The track is generated in the browser from your GitHub activity. The same year always produces the same song.
-- **An ASCII vinyl.** The record is a 3D vinyl drawn live in text characters taken from your own commit vocabulary. Each groove ring is a week, each arc a day. The playing week lights up, the disc pulses with the beat, and you can drag it to scratch through the song.
-- **An IDE, not a slideshow.** Every record opens as a workbench: an explorer with your repos as files, editor tabs for `tracklist.md`, `languages.json`, `hours.log`, `stats.ts`, `lyrics.txt`, `credits.txt` and `share.sh`, and a live `now-playing.json` inspector.
+- **A persona, not a stat.** Every record is named after who you were this year, built from all your metrics at once: when you commit (midnight, dawn, weekends), your rhythm (relentless, steady, bursty), your range (polyglot, prolific, starlit) and the kind of work you do (refactorer, firefighter, architect, gatekeeper, specialist…). You get names like *The Midnight Refactorer* or *The Starlit Gatekeeper*.
+- **A music-tier level.** A score across volume, consistency, streak, collaboration and reach places your year from Demo Tape to Diamond Record.
+- **A vinyl you can scratch.** Each groove ring is a week and each arc a day. The day being played glows, a tonearm follows the song through the year, and an outer ring of weekly bars pulses with the beat. Drag the record to scrub.
+- **An IDE, not a slideshow.** Every record opens as a workbench: an explorer with your repos as files and editor tabs for `tracklist.md`, `languages.json`, `hours.log`, `stats.ts`, `lyrics.txt`, `credits.txt` and `share.sh`. The heatmap under the record lights up the exact day that is playing.
 - **A terminal that narrates the mix.** As the song plays, the terminal logs every week: how many commits it had and what that did to the music (`wk 38  86 commits → DROP: full band`). Type another username into it to jump to their record.
 - **Keyboard first.** Space plays and pauses, `j`/`k` skip tracks, `/` jumps to the terminal, and ⌘K opens a command palette for everything else.
 - **A tracklist.** The year is split into six tracks of two months each across side A and side B. Titles depend on how busy those months were.
 - **Credits.** A deadpan back cover: produced by, featuring, recorded between, mastered with, and a parental advisory if your commit messages swear.
 - **One accent per genre.** Every record is inked in a colour picked by its genre, so shared links look different at a glance.
 - **Export to WAV.** Render the song to a WAV file.
-- **Share.** Copy the link, post on X or LinkedIn, or paste a badge with a tiny ASCII vinyl into your GitHub profile README. Link previews get a generated card in the same style.
+- **A card to share.** One tap renders an overview card of your year: persona, level, contributions by month, streak, best month, best weekday, peak hour, the song, languages, stats and the full heatmap. It comes as a 1080×1920 story or a 1200×630 landscape card.
+- **Share it anywhere.** On phones, Share card hands the image and caption straight to Instagram, LinkedIn, X or anything else installed. On desktop, the LinkedIn button opens the composer with your caption pre-filled and downloads the card to attach, and X opens with a short caption and the link. The caption is editable. Link previews on LinkedIn, X and Slack use the landscape card.
+- **README badge.** Paste a badge with a mini vinyl into your GitHub profile README.
 - **The wall.** Owners can put their record on a public leaderboard ranked by likes from signed-in listeners, with `--genre` filters and a sparkline of each year.
 - **Your record, your call.** Anyone can press a record from public data. Signed-in owners choose who can listen in `settings.json`: only them, anyone with the link, or the link plus the wall.
 
@@ -44,7 +48,7 @@ Everything is deterministic: no randomness, no AI audio model, and no audio rend
 - MongoDB Atlas for albums, visibility and likes
 - Upstash Redis for caching, rate limits, likes and generation locks
 - Tone.js for synthesis, `next/og` for share cards
-- Tailwind CSS 4, JetBrains Mono and Martian Mono, and a canvas ASCII renderer for the vinyl
+- Tailwind CSS 4, JetBrains Mono and Martian Mono, canvas for the vinyl, `next/og` for cards
 
 ## Data and privacy
 
@@ -88,5 +92,6 @@ The only variable you need locally is `GITHUB_TOKENS`. Without MongoDB and Redis
 | `/api/album/:login/like` | POST | Signed-in users like or unlike an album on the wall. |
 | `/api/album/:login/play` | POST | Counts a play. |
 | `/api/badge/:login` | GET | SVG badge for a profile README. |
+| `/api/card/:login` | GET | PNG overview card. `?format=story` (1080×1920) or `wide` (1200×630), `&download=1` to save. |
 
 Not affiliated with GitHub or Spotify.
