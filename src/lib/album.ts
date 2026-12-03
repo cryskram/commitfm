@@ -3,8 +3,9 @@ import { redis, allow } from "./redis";
 import { fetchGitHubYear, GitHubError } from "./github";
 import { buildStats } from "./stats";
 import { genreFor } from "./genre";
+import { liner } from "./liner";
 import { SEASON } from "./season";
-import type { AlbumRecord, AlbumStats, Visibility } from "./types";
+import type { AlbumRecord, AlbumStats, AlbumSummary, Visibility } from "./types";
 
 const FRESH_MS = 6 * 60 * 60 * 1000;
 const CACHE_TTL = 60 * 60;
@@ -66,6 +67,7 @@ function emptyRecord(login: string): AlbumRecord {
     likes: 0,
     plays: 0,
     genre: null,
+    summary: null,
     updatedAt: new Date(),
   };
 }
@@ -119,9 +121,12 @@ export async function pressAlbum(opts: {
     const stats = buildStats({ ...raw, timeZone: opts.timeZone, now: new Date() });
     const canonical = stats.login.toLowerCase();
     const patch: Partial<AlbumRecord> = asOwner ? { ownerStats: stats } : { publicStats: stats };
-    patch.genre = genreFor(stats).preset;
+    const merged = { ...(record ?? emptyRecord(canonical)), ...patch };
+    const shown = merged.ownerStats ?? merged.publicStats ?? stats;
+    patch.genre = genreFor(shown).preset;
+    patch.summary = summarize(shown);
     await saveRecord(canonical, patch);
-    const next = { ...(record ?? emptyRecord(canonical)), ...patch };
+    const next = { ...merged, ...patch };
     return { record: next, stats: statsForViewer(next, viewer?.login ?? null) ?? stats };
   } catch (err) {
     if (err instanceof GitHubError) throw new AlbumError(err.kind, err.message);
@@ -129,6 +134,22 @@ export async function pressAlbum(opts: {
   } finally {
     if (r) await r.del(lockKey);
   }
+}
+
+export function summarize(stats: AlbumStats): AlbumSummary {
+  const meta = liner(stats);
+  const weeks = Array.from({ length: Math.floor(stats.calendar.length / 7) }, (_, w) =>
+    stats.calendar.slice(w * 7, w * 7 + 7).reduce((s, v) => s + Math.max(0, v), 0),
+  );
+  return {
+    title: meta.title,
+    genreLabel: meta.genre.label,
+    name: stats.name,
+    contributions: stats.totals.contributions,
+    weeks,
+    keyName: meta.score.keyName,
+    bpm: meta.score.bpm,
+  };
 }
 
 export async function setVisibility(login: string, visibility: Visibility) {
@@ -166,7 +187,7 @@ export async function wall(opts: { genre?: string; limit?: number }) {
   const filter: Record<string, unknown> = { year: SEASON, visibility: "wall" };
   if (opts.genre) filter.genre = opts.genre;
   return (await albums())
-    .find(filter, { projection: { _id: 0, login: 1, likes: 1, plays: 1, genre: 1, ownerStats: 1, publicStats: 1 } })
+    .find(filter, { projection: { _id: 0, login: 1, likes: 1, plays: 1, genre: 1, summary: 1 } })
     .sort({ likes: -1, plays: -1 })
     .limit(opts.limit ?? 60)
     .toArray();

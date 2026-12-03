@@ -64,6 +64,16 @@ export type AlbumStats = {
   activeDays: number;
 };
 
+export type AlbumSummary = {
+  title: string;
+  genreLabel: string;
+  name: string | null;
+  contributions: number;
+  weeks: number[];
+  keyName: string;
+  bpm: number;
+};
+
 export type Visibility = "hidden" | "link" | "wall";
 
 export type AlbumRecord = {
@@ -75,5 +85,6 @@ export type AlbumRecord = {
   likes: number;
   plays: number;
   genre: string | null;
+  summary: AlbumSummary | null;
   updatedAt: Date;
 };
