@@ -504,14 +504,14 @@ export function ShareFile({
           <div role="status" className="mt-4 min-h-[2.5em] text-str">
             {busy ? <PressBar label="rendering the artwork…" /> : status}
           </div>
-          <ShareRow label="put it on your GitHub profile README">
+          <ShareRow label="add a header to your GitHub profile README">
             <Image
               src={`/api/badge/${login}`}
               alt=""
-              width={460}
-              height={120}
+              width={840}
+              height={230}
               unoptimized
-              className="h-auto max-w-full"
+              className="h-auto w-full max-w-[42rem]"
             />
             <pre className="w-full overflow-x-auto rounded border border-line bg-bg p-3 text-[0.78rem] text-dim">
               {badge}
