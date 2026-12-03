@@ -1,0 +1,90 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Score } from "@/lib/sound/score";
+import type { Player } from "@/lib/sound/engine";
+
+export type PlayerState = "idle" | "loading" | "playing" | "paused";
+
+export function usePlayer(score: Score | null, onFirstPlay?: () => void) {
+  const player = useRef<Player | null>(null);
+  const loadedFor = useRef<Score | null>(null);
+  const firstPlay = useRef(true);
+  const [state, setState] = useState<PlayerState>("idle");
+  const [position, setPosition] = useState({ bar: -1, step: -1 });
+  const [seconds, setSeconds] = useState(0);
+
+  useEffect(() => {
+    if (state !== "playing") return;
+    let frame = 0;
+    const tick = () => {
+      if (player.current) setSeconds(player.current.seconds);
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [state]);
+
+  useEffect(
+    () => () => {
+      player.current?.unload();
+    },
+    [],
+  );
+
+  const ensure = useCallback(async () => {
+    if (!score) return null;
+    if (!player.current) {
+      const { Player } = await import("@/lib/sound/engine");
+      player.current = new Player();
+    }
+    if (loadedFor.current !== score) {
+      await player.current.load(score, {
+        onStep: (bar, step) => setPosition({ bar, step }),
+        onEnd: () => {
+          player.current?.pause();
+          player.current?.seek(0);
+          setState("paused");
+          setPosition({ bar: -1, step: -1 });
+          setSeconds(0);
+        },
+      });
+      loadedFor.current = score;
+    }
+    return player.current;
+  }, [score]);
+
+  const play = useCallback(
+    async (from?: number) => {
+      setState((s) => (s === "idle" ? "loading" : s));
+      const p = await ensure();
+      if (!p) return;
+      p.play(from);
+      setState("playing");
+      if (firstPlay.current) {
+        firstPlay.current = false;
+        onFirstPlay?.();
+      }
+    },
+    [ensure, onFirstPlay],
+  );
+
+  const pause = useCallback(() => {
+    player.current?.pause();
+    setState("paused");
+  }, []);
+
+  const seek = useCallback(
+    async (to: number) => {
+      if (state === "playing") {
+        player.current?.seek(to);
+        setSeconds(to);
+      } else {
+        await play(to);
+      }
+    },
+    [play, state],
+  );
+
+  return { state, position, seconds, play, pause, seek };
+}

@@ -335,7 +335,7 @@ export async function renderWav(score: Score) {
     const rig = wire(score, transport);
     await rig.ready;
     transport.start(0);
-  }, score.duration);
+  }, score.duration, 1, 32000);
   const audio = buffer.get();
   if (!audio) throw new Error("Render produced no audio");
   return encodeWav(audio);
