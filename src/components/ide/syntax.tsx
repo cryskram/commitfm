@@ -12,7 +12,7 @@ export function Code({ lines, start = 1 }: { lines: ReactNode[]; start?: number 
     <pre className="overflow-x-auto text-[0.8rem] leading-[1.75]">
       {lines.map((line, i) => (
         <div key={i} className="grid grid-cols-[2.4rem_1fr]">
-          <span className="pr-3 text-right text-dim/60 select-none">{start + i}</span>
+          <span className="pr-3 text-right text-dim/70 select-none">{start + i}</span>
           <code className="whitespace-pre">{line}</code>
         </div>
       ))}

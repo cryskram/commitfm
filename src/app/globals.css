@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+@theme inline {
+  --color-accent: var(--accent);
+}
+
 @theme {
   --color-room: var(--room);
   --color-room-raised: #24305a;
@@ -18,22 +22,24 @@
   --font-led: var(--font-sharetech);
   --font-code: var(--font-jetbrains), ui-monospace, monospace;
   --font-wide: var(--font-martian), ui-monospace, monospace;
-  --color-bg: #0e1016;
-  --color-panel: #141823;
-  --color-panel-2: #1a1f2d;
-  --color-line: #252c3e;
-  --color-fg: #c9d1e3;
-  --color-dim: #6b7591;
+  --color-bg: #0f0d18;
+  --color-panel: #15121f;
+  --color-panel-2: #1f1a2e;
+  --color-line: #2b2540;
+  --color-fg: #e4def5;
+  --color-dim: #948cb3;
   --color-kw: #ff5fa2;
-  --color-str: #b8f35b;
-  --color-num: #ffb547;
-  --color-fn: #4fd6ff;
-  --color-type: #a98bff;
+  --color-str: #c6f36b;
+  --color-num: #ffb86b;
+  --color-fn: #6be3ff;
+  --color-type: #b9a1ff;
+  --color-err: #ff7a7a;
 }
 
 :root {
-  --room: #0e1016;
+  --room: #0f0d18;
   --stripe: #e8457c;
+  --accent: #ff5fa2;
   color-scheme: dark;
 }
 
@@ -209,7 +215,8 @@ body {
 }
 
 .field::placeholder {
-  color: rgb(27 36 64 / 0.55);
+  color: var(--color-dim);
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {

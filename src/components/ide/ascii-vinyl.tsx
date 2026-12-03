@@ -101,7 +101,7 @@ export function AsciiVinyl({
       ctx.textBaseline = "top";
 
       const accentRgb = hexToRgb(s.accent);
-      const dim = [38, 44, 62];
+      const dim = [54, 46, 82];
       const hot = [255, 246, 232];
       const levels = 7;
       const palette = Array.from({ length: levels }, (_, i) => {
@@ -159,7 +159,7 @@ export function AsciiVinyl({
           if (line.trim()) ctx.fillText(line, 0, row * ch);
         });
       }
-      ctx.fillStyle = "rgb(120 132 168)";
+      ctx.fillStyle = "rgb(148 140 179)";
       buckets[levels + 1].forEach((line, row) => {
         if (line.trim()) ctx.fillText(line, 0, row * ch);
       });
@@ -177,7 +177,7 @@ export function AsciiVinyl({
 
       const size = fontPx();
       ctx.textAlign = "center";
-      ctx.fillStyle = "rgb(233 238 250)";
+      ctx.fillStyle = "rgb(244 240 255)";
       ctx.font = `700 ${Math.round(size * 1.35)}px ${family}`;
       ctx.fillText(s.label, cx, cy - size * 1.1);
       if (s.sublabel) {

@@ -183,7 +183,7 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
                   contribution graph becomes the drum pattern, your top language picks the genre and your username
                   writes the melody. Then you can play it, scratch it and share it.
                 </p>
-                <div className="relative mt-2 min-h-[18rem] flex-1 sm:min-h-[24rem]">
+                <div className="relative mt-2 aspect-[16/10] sm:aspect-auto sm:min-h-[24rem] sm:flex-1">
                   <div className="absolute inset-0">
                     <AsciiVinyl
                       calendar={DEMO}
@@ -240,7 +240,7 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
               {log.map((l, i) => (
                 <p
                   key={i}
-                  className={l.kind === "err" ? "text-[#ff6b6b]" : l.kind === "ok" ? "text-str" : l.kind === "in" ? "text-fg" : "text-dim"}
+                  className={l.kind === "err" ? "text-err" : l.kind === "ok" ? "text-str" : l.kind === "in" ? "text-fg" : "text-dim"}
                 >
                   {l.kind === "in" ? <span className="text-kw">$ </span> : l.kind === "ok" ? "✓ " : l.kind === "err" ? "✗ " : ""}
                   {l.text}
@@ -267,7 +267,7 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
                   autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  className="field min-w-0 flex-1 text-str caret-[var(--color-str)] placeholder:text-dim/60"
+                  className="field min-w-0 flex-1 text-str caret-[var(--color-str)] placeholder:text-dim placeholder:italic"
                   aria-label="GitHub username"
                 />
                 <button type="submit" className="ml-2 shrink-0 cursor-pointer rounded bg-kw px-3 py-1 text-[0.75rem] font-bold text-bg">

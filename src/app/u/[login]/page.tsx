@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { Masthead, SignInButton } from "@/components/masthead";
+import { SignInButton } from "@/components/masthead";
 import { AlbumView } from "@/components/album/album-view";
 import { loadRecord, statsForViewer } from "@/lib/album";
 import { liner } from "@/lib/liner";
@@ -12,7 +12,9 @@ async function publicStats(login: string) {
   return record ? statsForViewer(record, null) : null;
 }
 
-export async function generateMetadata({ params }: PageProps<"/u/[login]">): Promise<Metadata> {
+export async function generateMetadata({
+  params,
+}: PageProps<"/u/[login]">): Promise<Metadata> {
   const login = normalizeLogin((await params).login);
   if (!login) return { title: "No such tape" };
   const stats = await publicStats(login);
@@ -35,30 +37,31 @@ export async function generateMetadata({ params }: PageProps<"/u/[login]">): Pro
 
 export default function Page({ params }: PageProps<"/u/[login]">) {
   return (
-    <Suspense fallback={<Masthead />}>
+    <Suspense fallback={<div className="min-h-dvh bg-bg" />}>
       <Loader params={params} />
     </Suspense>
   );
 }
 
-async function Loader({ params }: { params: PageProps<"/u/[login]">["params"] }) {
+async function Loader({
+  params,
+}: {
+  params: PageProps<"/u/[login]">["params"];
+}) {
   const login = normalizeLogin((await params).login);
   if (!login) notFound();
   const initial = await publicStats(login);
   return (
-    <>
-      <Masthead redirectTo={`/@${login}`} />
-      <AlbumView
-        login={login}
-        initial={initial}
-        signIn={
-          <SignInButton
-            redirectTo={`/@${login}`}
-            label="Sign in with GitHub"
-            className="key deck-type inline-block cursor-pointer rounded-[6px] px-5 py-3 text-[0.78rem]"
-          />
-        }
-      />
-    </>
+    <AlbumView
+      login={login}
+      initial={initial}
+      signIn={
+        <SignInButton
+          redirectTo={`/@${login}`}
+          label="sign-in"
+          className="cursor-pointer text-str hover:underline"
+        />
+      }
+    />
   );
 }
