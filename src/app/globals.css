@@ -63,6 +63,45 @@ body {
   border: 1px solid var(--color-line);
 }
 
+.pressbar {
+  height: 3px;
+  width: 100%;
+  overflow: hidden;
+  background: var(--color-line);
+  border-radius: 2px;
+}
+
+.pressbar > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent);
+  animation: press 8s cubic-bezier(0.1, 0.7, 0.3, 1) forwards;
+}
+
+.pressbar[data-done="true"] > span {
+  width: 100%;
+  animation: none;
+  transition: width 200ms ease-out;
+}
+
+@keyframes press {
+  from {
+    width: 0;
+  }
+  to {
+    width: 92%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pressbar > span {
+    animation: none;
+    width: 60%;
+  }
+}
+
 .field {
   background: transparent;
   border: 0;

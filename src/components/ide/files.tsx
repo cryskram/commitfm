@@ -9,6 +9,7 @@ import { peakHour } from "@/lib/sound/score";
 import { SITE_URL } from "@/lib/season";
 import { C, K, N, S } from "./syntax";
 import { caption } from "@/lib/caption";
+import { PressBar } from "./pressbar";
 
 const n = (v: number) => v.toLocaleString("en-US");
 const bar = (ratio: number, width = 24) => {
@@ -16,11 +17,19 @@ const bar = (ratio: number, width = 24) => {
   return "█".repeat(full) + "░".repeat(width - full);
 };
 const day = (iso: string) =>
-  new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
 const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 export function FileBody({ children }: { children: ReactNode }) {
-  return <div className="max-w-[60rem] p-4 text-[0.88rem] leading-[1.75] sm:p-8">{children}</div>;
+  return (
+    <div className="max-w-[60rem] p-4 text-[0.88rem] leading-[1.75] sm:p-8">
+      {children}
+    </div>
+  );
 }
 
 export function TracklistFile({
@@ -60,13 +69,22 @@ export function TracklistFile({
                       {t.number}
                     </span>
                     <span>
-                      <span className={current === i ? "text-accent" : "text-fg"}>{t.title}</span>
+                      <span
+                        className={current === i ? "text-accent" : "text-fg"}
+                      >
+                        {t.title}
+                      </span>
                       <span className="text-dim">
                         {"  "}
-                        {t.months}, {t.unreleased ? "not recorded yet" : `${n(t.contributions)} contributions`}
+                        {t.months},{" "}
+                        {t.unreleased
+                          ? "not recorded yet"
+                          : `${n(t.contributions)} contributions`}
                       </span>
                     </span>
-                    <span className="text-num tabular-nums">{t.unreleased ? "--:--" : formatTime(t.length)}</span>
+                    <span className="text-num tabular-nums">
+                      {t.unreleased ? "--:--" : formatTime(t.length)}
+                    </span>
                   </button>
                 </li>
               ))}
@@ -87,7 +105,10 @@ export function LanguagesFile({ stats }: { stats: AlbumStats }) {
         </p>
       )}
       {stats.languages.map((l, i) => (
-        <p key={l.name} className="grid grid-cols-[minmax(0,12rem)_4rem_1fr] gap-x-3 pl-6">
+        <p
+          key={l.name}
+          className="grid grid-cols-[minmax(0,12rem)_4rem_1fr] gap-x-3 pl-6"
+        >
           <span className="truncate">
             <S>&quot;{l.name}&quot;</S>:
           </span>
@@ -95,7 +116,9 @@ export function LanguagesFile({ stats }: { stats: AlbumStats }) {
             <N>{(l.share * 100).toFixed(1)}</N>
             {i < stats.languages.length - 1 ? "," : ""}
           </span>
-          <span className="truncate text-accent">{bar(l.share / (stats.languages[0]?.share || 1))}</span>
+          <span className="truncate text-accent">
+            {bar(l.share / (stats.languages[0]?.share || 1))}
+          </span>
         </p>
       ))}
       <p>{"}"}</p>
@@ -108,13 +131,22 @@ export function LanguagesFile({ stats }: { stats: AlbumStats }) {
   );
 }
 
-export function HoursFile({ stats, shift }: { stats: AlbumStats; shift: string }) {
+export function HoursFile({
+  stats,
+  shift,
+}: {
+  stats: AlbumStats;
+  shift: string;
+}) {
   const peak = peakHour(stats.hours);
   const max = Math.max(1, ...stats.hours);
   if (peak === null) {
     return (
       <FileBody>
-        <p className="text-dim">[warn] no timestamps found. either your repos are private or you commit in a soundproof room.</p>
+        <p className="text-dim">
+          [warn] no timestamps found. either your repos are private or you
+          commit in a soundproof room.
+        </p>
       </FileBody>
     );
   }
@@ -125,7 +157,10 @@ export function HoursFile({ stats, shift }: { stats: AlbumStats; shift: string }
       </p>
       <div className="mt-3">
         {stats.hours.map((v, h) => (
-          <p key={h} className={`grid grid-cols-[3.5rem_1fr_3rem] gap-x-3 ${h === peak ? "text-accent" : ""}`}>
+          <p
+            key={h}
+            className={`grid grid-cols-[3.5rem_1fr_3rem] gap-x-3 ${h === peak ? "text-accent" : ""}`}
+          >
             <span className={h === peak ? "" : "text-dim"}>{hh(h)}</span>
             <span className="truncate">{bar(v / max, 32)}</span>
             <span className="text-right tabular-nums">{v}</span>
@@ -146,11 +181,25 @@ export function StatsFile({ stats }: { stats: AlbumStats }) {
     ["reposTouched", <N key="f">{n(stats.totals.repos)}</N>],
     ["activeDays", <N key="g">{n(stats.activeDays)}</N>],
     ["longestStreak", <N key="h">{n(stats.streak.longest)}</N>],
-    ["loudestDay", stats.busiestDay ? <S key="i">&quot;{day(stats.busiestDay.date)}, {n(stats.busiestDay.count)} contributions&quot;</S> : <K key="i">null</K>],
+    [
+      "loudestDay",
+      stats.busiestDay ? (
+        <S key="i">
+          &quot;{day(stats.busiestDay.date)}, {n(stats.busiestDay.count)}{" "}
+          contributions&quot;
+        </S>
+      ) : (
+        <K key="i">null</K>
+      ),
+    ],
     ["linesAdded", <N key="j">{n(stats.sample.additions)}</N>],
     ["linesDeleted", <N key="k">{n(stats.sample.deletions)}</N>],
   ];
-  if (stats.totals.privateContributions > 0) rows.push(["privateContributions", <N key="l">{n(stats.totals.privateContributions)}</N>]);
+  if (stats.totals.privateContributions > 0)
+    rows.push([
+      "privateContributions",
+      <N key="l">{n(stats.totals.privateContributions)}</N>,
+    ]);
   return (
     <FileBody>
       <p>
@@ -179,11 +228,14 @@ export function LyricsFile({ stats }: { stats: AlbumStats }) {
   return (
     <FileBody>
       {stats.sample.commits === 0 ? (
-        <p className="text-dim">No public commit messages to read. The lyrics are instrumental.</p>
+        <p className="text-dim">
+          No public commit messages to read. The lyrics are instrumental.
+        </p>
       ) : (
         <>
           <p className="text-dim">
-            $ git log --format=%s | tr &apos; &apos; &apos;\n&apos; | sort | uniq -c | sort -rn | head
+            $ git log --format=%s | tr &apos; &apos; &apos;\n&apos; | sort |
+            uniq -c | sort -rn | head
           </p>
           {stats.sample.topWords.map(([w, c]) => (
             <p key={w} className="grid grid-cols-[4rem_1fr]">
@@ -198,9 +250,13 @@ export function LyricsFile({ stats }: { stats: AlbumStats }) {
             </>
           )}
           <p className="mt-5 text-dim">
-            {n(stats.sample.commits)} messages sampled, {n(stats.sample.kinds.fix)} start with fix,{" "}
-            {n(stats.sample.wip)} say wip
-            {stats.sample.swears > 0 ? `, ${n(stats.sample.swears)} need a parental advisory` : ", zero swear words"}.
+            {n(stats.sample.commits)} messages sampled,{" "}
+            {n(stats.sample.kinds.fix)} start with fix, {n(stats.sample.wip)}{" "}
+            say wip
+            {stats.sample.swears > 0
+              ? `, ${n(stats.sample.swears)} need a parental advisory`
+              : ", zero swear words"}
+            .
           </p>
         </>
       )}
@@ -208,7 +264,11 @@ export function LyricsFile({ stats }: { stats: AlbumStats }) {
   );
 }
 
-export function CreditsFile({ credits }: { credits: { role: string; credit: string }[] }) {
+export function CreditsFile({
+  credits,
+}: {
+  credits: { role: string; credit: string }[];
+}) {
   return (
     <FileBody>
       {credits.map((c) => (
@@ -234,7 +294,9 @@ function ShareRow({ label, children }: { label: string; children: ReactNode }) {
 
 async function fetchCard(login: string, format: "story" | "wide") {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const res = await fetch(`/api/card/${login}?format=${format}&tz=${encodeURIComponent(tz)}`);
+  const res = await fetch(
+    `/api/card/${login}?format=${format}&tz=${encodeURIComponent(tz)}`,
+  );
   if (!res.ok) throw new Error("card failed");
   return res.blob();
 }
@@ -248,56 +310,93 @@ function save(blob: Blob, name: string) {
   setTimeout(() => URL.revokeObjectURL(href), 5000);
 }
 
-export function ShareFile({ login, stats }: { login: string; stats: AlbumStats }) {
+export function ShareFile({
+  login,
+  stats,
+}: {
+  login: string;
+  stats: AlbumStats;
+}) {
   const [status, setStatus] = useState<string | null>(null);
   const [format, setFormat] = useState<"story" | "wide">("story");
+  const [loaded, setLoaded] = useState<Record<string, boolean>>({});
+  const [busy, setBusy] = useState(false);
   const [text, setText] = useState(() => caption(stats));
   const url = `${SITE_URL}/@${login}`;
   const badge = `[![My year on commitFM](${SITE_URL}/api/badge/${login})](${url})`;
   const fileName = (f: string) => `commitfm-${login}-${stats.year}-${f}.png`;
-  const btn = "cursor-pointer rounded border border-line bg-panel-2 px-3 py-1.5 text-fg hover:border-accent disabled:opacity-60";
-  const main = "cursor-pointer rounded border border-accent bg-accent px-3 py-1.5 font-bold text-bg disabled:opacity-60";
+  const btn =
+    "cursor-pointer rounded border border-line bg-panel-2 px-3 py-1.5 text-fg hover:border-accent disabled:opacity-60";
+  const main =
+    "cursor-pointer rounded border border-accent bg-accent px-3 py-1.5 font-bold text-bg disabled:opacity-60";
 
   const copy = async (value: string, what: string) => {
-    await navigator.clipboard.writeText(value).catch(() => window.prompt("Copy this", value));
+    await navigator.clipboard
+      .writeText(value)
+      .catch(() => window.prompt("Copy this", value));
     setStatus(`✓ ${what} copied`);
   };
 
   const share = async () => {
-    setStatus("… rendering your card");
+    setBusy(true);
+    setStatus(null);
     try {
       const blob = await fetchCard(login, format);
       const file = new File([blob], fileName(format), { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], text, title: "My year on commitFM" });
+        await navigator.share({
+          files: [file],
+          text,
+          title: "My year on commitFM",
+        });
         setStatus("✓ shared");
       } else {
         save(blob, file.name);
         await navigator.clipboard.writeText(text).catch(() => null);
-        setStatus("✓ card downloaded and caption copied. attach the image to your post.");
+        setStatus(
+          "✓ card downloaded and caption copied. attach the image to your post.",
+        );
       }
     } catch (err) {
-      setStatus((err as Error).name === "AbortError" ? null : "✗ could not render the card. try again.");
+      setStatus(
+        (err as Error).name === "AbortError"
+          ? null
+          : "✗ could not render the card. try again.",
+      );
+    } finally {
+      setBusy(false);
     }
   };
 
   const download = async () => {
-    setStatus("… rendering your card");
+    setBusy(true);
+    setStatus(null);
     try {
       save(await fetchCard(login, format), fileName(format));
       setStatus(`✓ saved ${fileName(format)}`);
     } catch {
       setStatus("✗ could not render the card. try again.");
+    } finally {
+      setBusy(false);
     }
   };
 
   const linkedin = async () => {
-    window.open(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    setBusy(true);
+    window.open(
+      `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`,
+      "_blank",
+      "noopener",
+    );
     try {
       save(await fetchCard(login, "story"), fileName("story"));
-      setStatus("✓ LinkedIn opened with your caption. the card downloaded too: drag it into the post.");
+      setStatus(
+        "✓ LinkedIn opened with your caption. the card downloaded too: drag it into the post.",
+      );
     } catch {
       setStatus("✓ LinkedIn opened with your caption.");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -308,38 +407,81 @@ export function ShareFile({ login, stats }: { login: string; stats: AlbumStats }
         <div>
           <div className="flex gap-2 text-[0.8rem]">
             {(["story", "wide"] as const).map((f) => (
-              <button key={f} type="button" onClick={() => setFormat(f)} className={`cursor-pointer rounded border px-2.5 py-1 ${format === f ? "border-accent text-accent" : "border-line text-dim"}`}>
+              <button
+                key={f}
+                type="button"
+                onClick={() => setFormat(f)}
+                className={`cursor-pointer rounded border px-2.5 py-1 ${format === f ? "border-accent text-accent" : "border-line text-dim"}`}
+              >
                 --{f} {f === "story" ? "1080×1920" : "1200×630"}
               </button>
             ))}
           </div>
-          <Image
-            key={format}
-            src={`/api/card/${login}?format=${format}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`}
-            alt={`Your commitFM ${format} card`}
-            width={format === "story" ? 1080 : 1200}
-            height={format === "story" ? 1920 : 630}
-            unoptimized
-            className="mt-3 h-auto w-full rounded-lg border border-line"
-          />
+          <div
+            className="relative mt-3"
+            style={{
+              aspectRatio: format === "story" ? "1080 / 1920" : "1200 / 630",
+            }}
+          >
+            {!loaded[format] && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-lg border border-line bg-panel px-8">
+                <span className="text-[2.2rem]" aria-hidden>
+                  ◉
+                </span>
+                <PressBar label={`pressing your ${format} artwork…`} />
+              </div>
+            )}
+            <Image
+              key={format}
+              src={`/api/card/${login}?format=${format}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`}
+              alt={`Your commitFM ${format} card`}
+              width={format === "story" ? 1080 : 1200}
+              height={format === "story" ? 1920 : 630}
+              unoptimized
+              onLoad={() => setLoaded((l) => ({ ...l, [format]: true }))}
+              className={`h-auto w-full rounded-lg border border-line ${loaded[format] ? "" : "opacity-0"}`}
+            />
+          </div>
         </div>
         <div className="min-w-0">
           <ShareRow label="share the card (phones open your apps directly)">
-            <button type="button" className={main} onClick={() => void share()}>
+            <button
+              type="button"
+              className={main}
+              disabled={busy}
+              onClick={() => void share()}
+            >
               ⇪ share card
             </button>
-            <button type="button" className={btn} onClick={() => void download()}>
+            <button
+              type="button"
+              className={btn}
+              onClick={() => void download()}
+            >
               ↓ download png
             </button>
           </ShareRow>
           <ShareRow label="post it">
-            <button type="button" className={btn} onClick={() => void linkedin()}>
+            <button
+              type="button"
+              className={btn}
+              onClick={() => void linkedin()}
+            >
               linkedin ↗
             </button>
-            <a className={btn} href={`https://x.com/intent/post?text=${encodeURIComponent(caption(stats, "short"))}&url=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer">
+            <a
+              className={btn}
+              href={`https://x.com/intent/post?text=${encodeURIComponent(caption(stats, "short"))}&url=${encodeURIComponent(url)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
               x.com ↗
             </a>
-            <button type="button" className={btn} onClick={() => void copy(url, "link")}>
+            <button
+              type="button"
+              className={btn}
+              onClick={() => void copy(url, "link")}
+            >
               copy link
             </button>
           </ShareRow>
@@ -351,22 +493,43 @@ export function ShareFile({ login, stats }: { login: string; stats: AlbumStats }
               className="w-full rounded border border-line bg-bg p-3 text-[0.82rem] text-fg"
               aria-label="Caption for your post"
             />
-            <button type="button" className={btn} onClick={() => void copy(text, "caption")}>
+            <button
+              type="button"
+              className={btn}
+              onClick={() => void copy(text, "caption")}
+            >
               copy caption
             </button>
           </ShareRow>
-          <p role="status" className="mt-4 min-h-[1.5em] text-str">
-            {status}
-          </p>
+          <div role="status" className="mt-4 min-h-[2.5em] text-str">
+            {busy ? <PressBar label="rendering the artwork…" /> : status}
+          </div>
           <ShareRow label="put it on your GitHub profile README">
-            <Image src={`/api/badge/${login}`} alt="" width={460} height={120} unoptimized className="h-auto max-w-full" />
-            <pre className="w-full overflow-x-auto rounded border border-line bg-bg p-3 text-[0.78rem] text-dim">{badge}</pre>
-            <button type="button" className={btn} onClick={() => void copy(badge, "snippet")}>
+            <Image
+              src={`/api/badge/${login}`}
+              alt=""
+              width={460}
+              height={120}
+              unoptimized
+              className="h-auto max-w-full"
+            />
+            <pre className="w-full overflow-x-auto rounded border border-line bg-bg p-3 text-[0.78rem] text-dim">
+              {badge}
+            </pre>
+            <button
+              type="button"
+              className={btn}
+              onClick={() => void copy(badge, "snippet")}
+            >
               copy snippet
             </button>
           </ShareRow>
           <p className="mt-6 text-[0.8rem] text-dim">
-            <C>{"// link previews on LinkedIn and X appear once the site is live; they cannot read localhost."}</C>
+            <C>
+              {
+                "// link previews on LinkedIn and X appear once the site is live; they cannot read localhost."
+              }
+            </C>
           </p>
         </div>
       </div>
@@ -375,9 +538,22 @@ export function ShareFile({ login, stats }: { login: string; stats: AlbumStats }
 }
 
 const OPTIONS: { value: Visibility; key: string; detail: string }[] = [
-  { value: "hidden", key: '"only-me"', detail: "nobody else can play it, not even the public-only version" },
-  { value: "link", key: '"link"', detail: "anyone with the link hears the full record, private counts included" },
-  { value: "wall", key: '"wall"', detail: "the link, plus a spot on the public wall where people can like it" },
+  {
+    value: "hidden",
+    key: '"only-me"',
+    detail: "nobody else can play it, not even the public-only version",
+  },
+  {
+    value: "link",
+    key: '"link"',
+    detail:
+      "anyone with the link hears the full record, private counts included",
+  },
+  {
+    value: "wall",
+    key: '"wall"',
+    detail: "the link, plus a spot on the public wall where people can like it",
+  },
 ];
 
 export function SettingsFile({
@@ -421,7 +597,10 @@ export function SettingsFile({
       <fieldset disabled={busy} className="pl-6">
         <legend className="sr-only">Who can listen</legend>
         {OPTIONS.map((o) => (
-          <label key={o.value} className="flex cursor-pointer items-start gap-3 rounded px-2 py-1 hover:bg-panel-2">
+          <label
+            key={o.value}
+            className="flex cursor-pointer items-start gap-3 rounded px-2 py-1 hover:bg-panel-2"
+          >
             <input
               type="radio"
               name="visibility"
@@ -437,7 +616,11 @@ export function SettingsFile({
         ))}
       </fieldset>
       <p>{"}"}</p>
-      {visibility === null && <p className="mt-3 text-num">[warn] not set yet. visitors hear a public-only copy.</p>}
+      {visibility === null && (
+        <p className="mt-3 text-num">
+          [warn] not set yet. visitors hear a public-only copy.
+        </p>
+      )}
       <p role="status" className="mt-3 min-h-[1.5em] text-str">
         {message}
       </p>
