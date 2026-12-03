@@ -16,13 +16,13 @@ export async function generateMetadata({
   params,
 }: PageProps<"/u/[login]">): Promise<Metadata> {
   const login = normalizeLogin((await params).login);
-  if (!login) return { title: "No such tape" };
+  if (!login) return { title: "No such record" };
   const stats = await publicStats(login);
   const canonical = `/@${login}`;
   if (!stats) {
     return {
       title: `@${login}`,
-      description: `Turn @${login}'s ${SEASON} on GitHub into a mixtape.`,
+      description: `Turn @${login}'s ${SEASON} on GitHub into a vinyl record.`,
       alternates: { canonical },
     };
   }

@@ -22,12 +22,12 @@ const STATUS: Record<AlbumError["kind"], number> = {
 };
 
 const MESSAGES: Record<AlbumError["kind"], string> = {
-  hidden: "This tape is private. Only its owner can play it.",
-  throttled: "You have made a lot of tapes this hour. Try again in a bit, or sign in to use your own GitHub quota.",
-  busy: "This tape is already recording. Give it a few seconds.",
+  hidden: "This record is private. Only its owner can play it.",
+  throttled: "You have pressed a lot of records this hour. Try again in a bit, or sign in to use your own GitHub quota.",
+  busy: "This record is already on the press. Give it a few seconds.",
   "not-found": "No GitHub account by that name. Check the spelling.",
   "rate-limited": "GitHub is rate limiting us right now. Sign in to use your own quota, or try again in a few minutes.",
-  unauthorized: "The tape duplicator lost its GitHub credentials. This one is on us; try again later.",
+  unauthorized: "The pressing plant lost its GitHub credentials. This one is on us; try again later.",
   upstream: "GitHub did not answer properly. Try again in a minute.",
 };
 
