@@ -16,10 +16,23 @@
   --font-print: var(--font-archivo);
   --font-hand: var(--font-reenie);
   --font-led: var(--font-sharetech);
+  --font-code: var(--font-jetbrains), ui-monospace, monospace;
+  --font-wide: var(--font-martian), ui-monospace, monospace;
+  --color-bg: #0e1016;
+  --color-panel: #141823;
+  --color-panel-2: #1a1f2d;
+  --color-line: #252c3e;
+  --color-fg: #c9d1e3;
+  --color-dim: #6b7591;
+  --color-kw: #ff5fa2;
+  --color-str: #b8f35b;
+  --color-num: #ffb547;
+  --color-fn: #4fd6ff;
+  --color-type: #a98bff;
 }
 
 :root {
-  --room: #1b2440;
+  --room: #0e1016;
   --stripe: #e8457c;
   color-scheme: dark;
 }
@@ -32,13 +45,45 @@ html {
 
 body {
   min-height: 100dvh;
-  background:
-    radial-gradient(120% 70% at 50% -10%, #2b3866 0%, transparent 60%),
-    var(--room);
-  color: var(--color-text);
-  font-family: var(--font-archivo), system-ui, sans-serif;
-  font-size: 1.125rem;
-  line-height: 1.55;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-jetbrains), ui-monospace, monospace;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.wide {
+  font-family: var(--font-martian), ui-monospace, monospace;
+  font-variation-settings: "wdth" 112.5;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.pane {
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+}
+
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 1.15em;
+  margin-left: 1px;
+  vertical-align: -0.2em;
+  background: var(--color-str);
+  animation: blink 1.05s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.scanline {
+  background-image: repeating-linear-gradient(180deg, rgb(255 255 255 / 0.018) 0 1px, transparent 1px 3px);
 }
 
 ::selection {
@@ -168,6 +213,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .caret::after {
+    animation: none;
+  }
   .spin {
     animation: none;
   }

@@ -1,11 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Archivo, Michroma, Reenie_Beanie, Share_Tech_Mono } from "next/font/google";
+import { Archivo, JetBrains_Mono, Martian_Mono, Michroma, Reenie_Beanie, Share_Tech_Mono } from "next/font/google";
 import { SITE_URL } from "@/lib/season";
 import "./globals.css";
 
 const archivo = Archivo({ variable: "--font-archivo", subsets: ["latin"], axes: ["wdth"], display: "swap" });
 const michroma = Michroma({ variable: "--font-michroma", subsets: ["latin"], weight: "400", display: "swap" });
 const reenie = Reenie_Beanie({ variable: "--font-reenie", subsets: ["latin"], weight: "400", display: "swap" });
+const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"], display: "swap" });
+const martian = Martian_Mono({ variable: "--font-martian", subsets: ["latin"], axes: ["wdth"], display: "swap" });
 const shareTech = Share_Tech_Mono({ variable: "--font-sharetech", subsets: ["latin"], weight: "400", display: "swap" });
 
 export const metadata: Metadata = {
@@ -21,12 +23,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1b2440",
+  themeColor: "#0e1016",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${archivo.variable} ${michroma.variable} ${reenie.variable} ${shareTech.variable}`}>
+    <html lang="en" className={`${archivo.variable} ${michroma.variable} ${reenie.variable} ${shareTech.variable} ${jetbrains.variable} ${martian.variable}`}>
       <body>{children}</body>
     </html>
   );
