@@ -13,12 +13,16 @@ export function usePlayer(score: Score | null, onFirstPlay?: () => void) {
   const [state, setState] = useState<PlayerState>("idle");
   const [position, setPosition] = useState({ bar: -1, step: -1 });
   const [seconds, setSeconds] = useState(0);
+  const [levels, setLevels] = useState<[number, number]>([0, 0]);
 
   useEffect(() => {
     if (state !== "playing") return;
     let frame = 0;
     const tick = () => {
-      if (player.current) setSeconds(player.current.seconds);
+      if (player.current) {
+        setSeconds(player.current.seconds);
+        setLevels(player.current.levels());
+      }
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -72,6 +76,16 @@ export function usePlayer(score: Score | null, onFirstPlay?: () => void) {
   const pause = useCallback(() => {
     player.current?.pause();
     setState("paused");
+    setLevels([0, 0]);
+  }, []);
+
+  const stop = useCallback(() => {
+    player.current?.pause();
+    player.current?.seek(0);
+    setState((s) => (s === "idle" ? s : "paused"));
+    setSeconds(0);
+    setLevels([0, 0]);
+    setPosition({ bar: -1, step: -1 });
   }, []);
 
   const seek = useCallback(
@@ -86,5 +100,5 @@ export function usePlayer(score: Score | null, onFirstPlay?: () => void) {
     [play, state],
   );
 
-  return { state, position, seconds, play, pause, seek };
+  return { state, position, seconds, levels, play, pause, stop, seek };
 }

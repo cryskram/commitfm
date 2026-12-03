@@ -11,15 +11,15 @@ const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
 function Note({ title, children, wide }: { title: string; children: ReactNode; wide?: boolean }) {
   return (
-    <section className={`border-t-2 border-paper/30 pt-5 ${wide ? "md:col-span-2" : ""}`}>
-      <h3 className="condensed text-[1.55rem] leading-tight text-spot">{title}</h3>
+    <section className={`border-t border-white/15 pt-5 ${wide ? "md:col-span-2" : ""}`}>
+      <h3 className="deck-type text-[0.8rem] text-amber">{title}</h3>
       <div className="mt-3">{children}</div>
     </section>
   );
 }
 
 function Big({ children }: { children: ReactNode }) {
-  return <p className="display text-[clamp(2rem,4.6vw,3.1rem)] [overflow-wrap:anywhere]">{children}</p>;
+  return <p className="led text-[clamp(2.2rem,5vw,3.2rem)] leading-none [overflow-wrap:anywhere]">{children}</p>;
 }
 
 export function LinerNotes({ stats, shift }: { stats: AlbumStats; shift: string }) {
@@ -32,17 +32,17 @@ export function LinerNotes({ stats, shift }: { stats: AlbumStats; shift: string 
     <div className="grid gap-x-12 gap-y-14 md:grid-cols-2">
       <Note title="Heavy rotation">
         {stats.languages.length === 0 ? (
-          <p>No languages on record this year. A purely conceptual album.</p>
+          <p>No languages on record this year. A purely conceptual mixtape.</p>
         ) : (
           <ul className="space-y-3">
             {stats.languages.map((l, i) => (
               <li key={l.name}>
                 <div className="flex items-baseline justify-between gap-4">
-                  <span className={i === 0 ? "display text-[1.7rem]" : "text-[1.15rem]"}>{l.name}</span>
+                  <span className={i === 0 ? "headline text-[1.45rem]" : "text-[1.15rem]"}>{l.name}</span>
                   <span className="tabular-nums">{Math.round(l.share * 100)}%</span>
                 </div>
-                <div className="mt-1 h-2 bg-black/25">
-                  <div className="h-full bg-spot" style={{ width: `${Math.max(2, l.share * 100)}%`, opacity: 1 - i * 0.12 }} />
+                <div className="mt-1 h-2 bg-white/10">
+                  <div className="h-full bg-amber" style={{ width: `${Math.max(2, l.share * 100)}%`, opacity: 1 - i * 0.12 }} />
                 </div>
               </li>
             ))}
@@ -63,7 +63,7 @@ export function LinerNotes({ stats, shift }: { stats: AlbumStats; shift: string 
               {stats.hours.map((v, h) => (
                 <span
                   key={h}
-                  className={h === peak ? "flex-1 bg-paper" : "flex-1 bg-spot"}
+                  className={h === peak ? "flex-1 bg-[#fff2d6] shadow-[0_0_8px_rgb(255_220_150/0.7)]" : "flex-1 bg-amber"}
                   style={{ height: `${Math.max(3, (v / maxHour) * 100)}%`, opacity: h === peak ? 1 : 0.35 + 0.65 * (v / maxHour) }}
                 />
               ))}
@@ -108,12 +108,12 @@ export function LinerNotes({ stats, shift }: { stats: AlbumStats; shift: string 
 
       <Note title="Session musicians" wide>
         {stats.repos.length === 0 ? (
-          <p>No public repos played on this record.</p>
+          <p>No public repos played on this tape.</p>
         ) : (
           <ol className="grid gap-x-10 gap-y-4 sm:grid-cols-2">
             {stats.repos.map((r, i) => (
               <li key={`${r.owner}/${r.name}/${i}`} className="grid grid-cols-[1.6rem_1fr] gap-x-2">
-                <span className="condensed text-[1.15rem] opacity-70">{i + 1}</span>
+                <span className="led text-[1.1rem] opacity-70">{i + 1}</span>
                 <div className="min-w-0">
                   <div className="flex items-baseline justify-between gap-3">
                     {r.isPrivate ? (
@@ -125,8 +125,8 @@ export function LinerNotes({ stats, shift }: { stats: AlbumStats; shift: string 
                     )}
                     <span className="shrink-0 tabular-nums">{n(r.commits)}</span>
                   </div>
-                  <div className="mt-1 h-1.5 bg-black/25">
-                    <div className="h-full bg-spot" style={{ width: `${(r.commits / maxRepo) * 100}%` }} />
+                  <div className="mt-1 h-1.5 bg-white/10">
+                    <div className="h-full bg-amber" style={{ width: `${(r.commits / maxRepo) * 100}%` }} />
                   </div>
                   <p className="mt-1 text-base opacity-80">
                     {[r.language, r.stars > 0 ? `${n(r.stars)} ${r.stars === 1 ? "star" : "stars"}` : null]
@@ -161,7 +161,7 @@ export function LinerNotes({ stats, shift }: { stats: AlbumStats; shift: string 
             )}
             {stats.sample.shortest && (
               <p className="mt-4">
-                Shortest message: <q className="font-code text-[0.9em]">{stats.sample.shortest}</q>
+                Shortest message: <q className="font-led text-[0.95em]">{stats.sample.shortest}</q>
               </p>
             )}
           </>
@@ -202,7 +202,7 @@ export function LinerNotes({ stats, shift }: { stats: AlbumStats; shift: string 
           ).map(([label, value]) => (
             <div key={label}>
               <dt className="text-base opacity-85">{label}</dt>
-              <dd className="display text-[2rem]">{n(value)}</dd>
+              <dd className="led text-[2rem] leading-tight">{n(value)}</dd>
             </div>
           ))}
         </dl>

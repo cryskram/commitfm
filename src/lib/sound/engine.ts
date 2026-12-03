@@ -160,6 +160,8 @@ export function wire(
   master.connect(comp);
   comp.connect(limiter);
   limiter.toDestination();
+  const meter = keep(new Tone.Meter({ channelCount: 2, smoothing: 0.55 }));
+  limiter.connect(meter);
 
   const reverb = keep(new Tone.Reverb({ decay: score.reverbDecay, preDelay: 0.02, wet: 1 }));
   const reverbReturn = keep(new Tone.Gain(score.reverbWet));
@@ -269,6 +271,7 @@ export function wire(
   return {
     ready: reverb.ready,
     master,
+    meter,
     dispose() {
       transport.clear(id);
       transport.clear(fadeId);
@@ -315,6 +318,14 @@ export class Player {
 
   get seconds() {
     return Tone.getTransport().seconds;
+  }
+
+  levels(): [number, number] {
+    const value = this.rig?.meter.getValue();
+    const norm = (db: number) => (Number.isFinite(db) ? Math.min(1, Math.max(0, (db + 36) / 36)) : 0);
+    if (Array.isArray(value)) return [norm(value[0]), norm(value[1] ?? value[0])];
+    if (typeof value === "number") return [norm(value), norm(value)];
+    return [0, 0];
   }
 
   get state() {

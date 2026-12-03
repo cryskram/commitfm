@@ -148,7 +148,7 @@ export function credits(stats: AlbumStats, score: Score) {
     credit:
       stats.sample.swears > 0
         ? `${plural(stats.sample.swears, "commit message contains", "commit messages contain")} explicit language`
-        : "no commit messages were sworn at in the making of this record",
+        : "no commit messages were sworn at in the making of this tape",
   });
   return lines;
 }

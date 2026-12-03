@@ -11,7 +11,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ login: string 
   if (!login) return badLogin();
   const who = await viewer(req);
   if (who?.login !== login) {
-    return NextResponse.json({ error: "forbidden", message: "Only the owner can change who sees this album." }, { status: 403 });
+    return NextResponse.json({ error: "forbidden", message: "Only the owner can change who hears this tape." }, { status: 403 });
   }
   const { visibility } = (await req.json().catch(() => ({}))) as { visibility?: Visibility };
   if (!visibility || !ALLOWED.includes(visibility)) {
@@ -19,7 +19,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ login: string 
   }
   const record = await loadRecord(login);
   if (!record?.ownerStats) {
-    return NextResponse.json({ error: "no-album", message: "Press your album while signed in first." }, { status: 409 });
+    return NextResponse.json({ error: "no-album", message: "Record your tape while signed in first." }, { status: 409 });
   }
   await setVisibility(login, visibility);
   return NextResponse.json({ visibility });

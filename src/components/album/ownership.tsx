@@ -16,9 +16,9 @@ type Data = {
 } | null;
 
 const OPTIONS: { value: Visibility; label: string; detail: string }[] = [
-  { value: "hidden", label: "Only me", detail: "Nobody else can open this album, not even the public-only version." },
-  { value: "link", label: "Anyone with the link", detail: "Visitors hear the full pressing, private contribution counts included." },
-  { value: "wall", label: "The link and the wall", detail: "Same as the link, and your album joins the public wall where people can like it." },
+  { value: "hidden", label: "Only me", detail: "Nobody else can play this tape, not even the public-only version." },
+  { value: "link", label: "Anyone with the link", detail: "Visitors hear the full tape, private contribution counts included." },
+  { value: "wall", label: "The link and the wall", detail: "Same as the link, and your tape goes on the public wall where people can like it." },
 ];
 
 export function Ownership({
@@ -34,23 +34,23 @@ export function Ownership({
 }) {
   if (!data) return null;
   return (
-    <section className="mt-20 grid gap-12 border-t-2 border-paper/30 pt-10 md:grid-cols-2">
+    <section className="mt-20 grid gap-12 border-t border-white/15 pt-10 md:grid-cols-2">
       {data.isOwner ? (
         <OwnerControls login={login} initial={data.visibility} onRepress={onRepress} />
       ) : data.viewerLogin ? (
         <div>
-          <h2 className="display text-[clamp(1.8rem,5vw,2.6rem)]">Your turn</h2>
-          <p className="mt-3 max-w-[30rem]">You have a record waiting too, with your private sessions in the mix.</p>
+          <h2 className="headline text-[clamp(1.7rem,4.5vw,2.4rem)]">Your turn</h2>
+          <p className="mt-3 max-w-[30rem]">You have a tape waiting too, with your private sessions in the mix.</p>
           <Link
             href={`/@${data.viewerLogin}`}
-            className="condensed mt-5 inline-block rounded-full bg-paper px-5 py-2 text-[1.15rem] text-ink"
+            className="mt-5 key deck-type inline-block cursor-pointer rounded-[6px] px-5 py-3 text-[0.78rem]"
           >
-            Play my record
+            Play my tape
           </Link>
         </div>
       ) : (
         <div>
-          <h2 className="display text-[clamp(1.8rem,5vw,2.6rem)]">Is this your record?</h2>
+          <h2 className="headline text-[clamp(1.7rem,4.5vw,2.4rem)]">Is this your tape?</h2>
           <p className="mt-3 max-w-[30rem]">
             Sign in with GitHub to add your private contributions to the mix and choose who gets to listen. Read-only, and
             we never see your code.
@@ -94,16 +94,16 @@ function OwnerControls({
       setMessage(body?.message ?? "Could not save that. Try again.");
       return;
     }
-    setMessage(next === "hidden" ? "Saved. Only you can open this album now." : next === "link" ? "Saved. Anyone with the link hears the full pressing." : "Saved. You are on the wall.");
+    setMessage(next === "hidden" ? "Saved. Only you can play this tape now." : next === "link" ? "Saved. Anyone with the link hears the full tape." : "Saved. You are on the wall.");
   };
 
   return (
     <>
       <fieldset disabled={saving}>
-        <legend className="display text-[clamp(1.8rem,5vw,2.6rem)]">Who can listen</legend>
+        <legend className="headline text-[clamp(1.7rem,4.5vw,2.4rem)]">Who can listen</legend>
         {visibility === null && (
           <p className="mt-3 max-w-[30rem] opacity-90">
-            Right now visitors hear a public-only pressing. Pick an option to decide what they get.
+            Right now visitors hear a public-only copy. Pick an option to decide what they get.
           </p>
         )}
         <div className="mt-5 space-y-4">
@@ -118,7 +118,7 @@ function OwnerControls({
                 className="mt-1.5 size-5 shrink-0 accent-[var(--spot)]"
               />
               <span>
-                <span className="condensed block text-[1.3rem] leading-tight">{o.label}</span>
+                <span className="deck-type block text-[0.85rem] leading-relaxed">{o.label}</span>
                 <span className="block text-base opacity-85">{o.detail}</span>
               </span>
             </label>
@@ -130,9 +130,9 @@ function OwnerControls({
       </fieldset>
       <div>
         <Embed login={login} />
-        <h2 className="display mt-12 text-[clamp(1.8rem,5vw,2.6rem)]">Fresh pressing</h2>
+        <h2 className="headline mt-12 text-[clamp(1.7rem,4.5vw,2.4rem)]">Record again</h2>
         <p className="mt-3 max-w-[30rem]">
-          Albums refresh every few hours on their own. Committed something legendary just now? Press it again.
+          Tapes refresh every few hours on their own. Committed something legendary just now? Record it again.
         </p>
         <button
           type="button"
@@ -142,9 +142,9 @@ function OwnerControls({
             await onRepress();
             setRepressing(false);
           }}
-          className="condensed mt-5 cursor-pointer rounded-full bg-paper px-5 py-2 text-[1.15rem] text-ink disabled:opacity-60"
+          className="mt-5 key deck-type inline-block cursor-pointer rounded-[6px] px-5 py-3 text-[0.78rem] disabled:opacity-60"
         >
-          {repressing ? "Pressing" : "Press again"}
+          {repressing ? "Recording" : "Record again"}
         </button>
       </div>
     </>
@@ -156,8 +156,8 @@ function Embed({ login }: { login: string }) {
   const snippet = `[![My year on commitFM](${SITE_URL}/api/badge/${login})](${SITE_URL}/@${login})`;
   return (
     <>
-      <h2 className="display text-[clamp(1.8rem,5vw,2.6rem)]">Put it on your profile</h2>
-      <p className="mt-3 max-w-[30rem]">Paste this into your GitHub profile README. The badge links back to this album.</p>
+      <h2 className="headline text-[clamp(1.7rem,4.5vw,2.4rem)]">Put it on your profile</h2>
+      <p className="mt-3 max-w-[30rem]">Paste this into your GitHub profile README. The badge links back to this tape.</p>
       <Image src={`/api/badge/${login}`} alt="" width={460} height={120} unoptimized className="mt-4 h-auto max-w-full" />
       <pre className="mt-4 overflow-x-auto bg-black/25 p-3 font-code text-sm">{snippet}</pre>
       <button
@@ -182,7 +182,7 @@ function Like({ login, initial }: { login: string; initial: { likes: number; lik
 
   return (
     <div>
-      <h2 className="display text-[clamp(1.8rem,5vw,2.6rem)]">On the wall</h2>
+      <h2 className="headline text-[clamp(1.7rem,4.5vw,2.4rem)]">On the wall</h2>
       <p className="mt-3">
         {likes.toLocaleString("en-US")} {likes === 1 ? "like" : "likes"} so far.
       </p>
@@ -200,9 +200,9 @@ function Like({ login, initial }: { login: string; initial: { likes: number; lik
           setLikes(body.likes);
           setMessage(null);
         }}
-        className="condensed mt-5 cursor-pointer rounded-full bg-spot px-5 py-2 text-[1.15rem] text-ink"
+        className="mt-5 key deck-type inline-block cursor-pointer rounded-[6px] px-5 py-3 text-[0.78rem]"
       >
-        {liked ? "Liked" : "Like this record"}
+        {liked ? "Liked" : "Like this tape"}
       </button>
       <p role="status" className="mt-3 min-h-[1.5em] text-base">
         {message}
