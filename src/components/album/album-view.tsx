@@ -384,6 +384,7 @@ function Workbench({
       { id: "next", title: "next track", hint: "j", run: () => jump(1) },
       { id: "prev", title: "previous track", hint: "k", run: () => jump(-1) },
       ...files.map((f) => ({ id: `open-${f.id}`, title: `open ${f.name}`, run: () => openFile(f.id) })),
+      { id: "card", title: "share my card", hint: "image + caption", run: () => openFile("share") },
       { id: "wav", title: "export song as wav", hint: "about a minute", run: () => void record() },
       { id: "press", title: "press <username>", hint: "another record", takesArg: true, run: (arg: string) => pressOther(arg) },
       { id: "wall", title: "open the wall", run: () => router.push("/wall") },
@@ -451,6 +452,13 @@ function Workbench({
           ))}
           <button
             type="button"
+            onClick={() => openFile("share")}
+            className="h-9 cursor-pointer rounded border border-accent px-3 text-[0.82rem] text-accent hover:bg-accent hover:text-bg"
+          >
+            ⇪ share card
+          </button>
+          <button
+            type="button"
             onClick={() => void record()}
             disabled={rendering}
             className="h-9 cursor-pointer rounded border border-line bg-panel-2 px-3 text-[0.82rem] text-err hover:border-err disabled:opacity-60"
@@ -472,7 +480,7 @@ function Workbench({
     stats: <StatsFile stats={stats} />,
     lyrics: <LyricsFile stats={stats} />,
     credits: <CreditsFile credits={meta.credits} />,
-    share: <ShareFile login={login} title={meta.title} />,
+    share: <ShareFile login={login} stats={stats} />,
     settings: <SettingsFile login={login} initial={data?.visibility ?? null} onRepress={onRepress} />,
   };
 

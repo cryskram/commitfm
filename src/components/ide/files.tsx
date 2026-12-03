@@ -8,6 +8,7 @@ import { formatTime } from "@/lib/liner";
 import { peakHour } from "@/lib/sound/score";
 import { SITE_URL } from "@/lib/season";
 import { C, K, N, S } from "./syntax";
+import { caption } from "@/lib/caption";
 
 const n = (v: number) => v.toLocaleString("en-US");
 const bar = (ratio: number, width = 24) => {
@@ -220,53 +221,155 @@ export function CreditsFile({ credits }: { credits: { role: string; credit: stri
   );
 }
 
-function ShareRow({ label, done, children }: { label: string; done: boolean; children: ReactNode }) {
+function ShareRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="mt-5">
+    <div className="mt-6">
       <p className="text-dim">
         <C>{`# ${label}`}</C>
       </p>
-      <div className="flex flex-wrap items-center gap-3">{children}</div>
-      {done && <p className="text-str">✓ copied</p>}
+      <div className="mt-1 flex flex-wrap items-center gap-3">{children}</div>
     </div>
   );
 }
 
-export function ShareFile({ login, title }: { login: string; title: string }) {
-  const [copied, setCopied] = useState<string | null>(null);
+async function fetchCard(login: string, format: "story" | "wide") {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const res = await fetch(`/api/card/${login}?format=${format}&tz=${encodeURIComponent(tz)}`);
+  if (!res.ok) throw new Error("card failed");
+  return res.blob();
+}
+
+function save(blob: Blob, name: string) {
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(href), 5000);
+}
+
+export function ShareFile({ login, stats }: { login: string; stats: AlbumStats }) {
+  const [status, setStatus] = useState<string | null>(null);
+  const [format, setFormat] = useState<"story" | "wide">("story");
+  const [text, setText] = useState(() => caption(stats));
   const url = `${SITE_URL}/@${login}`;
   const badge = `[![My year on commitFM](${SITE_URL}/api/badge/${login})](${url})`;
-  const text = `My year in code, pressed to vinyl: "${title}"`;
-  const copy = async (key: string, value: string) => {
+  const fileName = (f: string) => `commitfm-${login}-${stats.year}-${f}.png`;
+  const btn = "cursor-pointer rounded border border-line bg-panel-2 px-3 py-1.5 text-fg hover:border-accent disabled:opacity-60";
+  const main = "cursor-pointer rounded border border-accent bg-accent px-3 py-1.5 font-bold text-bg disabled:opacity-60";
+
+  const copy = async (value: string, what: string) => {
     await navigator.clipboard.writeText(value).catch(() => window.prompt("Copy this", value));
-    setCopied(key);
-    setTimeout(() => setCopied(null), 1800);
+    setStatus(`✓ ${what} copied`);
   };
-  const btn = "cursor-pointer rounded border border-line bg-panel-2 px-3 py-1 text-fg hover:border-accent";
+
+  const share = async () => {
+    setStatus("… rendering your card");
+    try {
+      const blob = await fetchCard(login, format);
+      const file = new File([blob], fileName(format), { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text, title: "My year on commitFM" });
+        setStatus("✓ shared");
+      } else {
+        save(blob, file.name);
+        await navigator.clipboard.writeText(text).catch(() => null);
+        setStatus("✓ card downloaded and caption copied. attach the image to your post.");
+      }
+    } catch (err) {
+      setStatus((err as Error).name === "AbortError" ? null : "✗ could not render the card. try again.");
+    }
+  };
+
+  const download = async () => {
+    setStatus("… rendering your card");
+    try {
+      save(await fetchCard(login, format), fileName(format));
+      setStatus(`✓ saved ${fileName(format)}`);
+    } catch {
+      setStatus("✗ could not render the card. try again.");
+    }
+  };
+
+  const linkedin = async () => {
+    window.open(`https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`, "_blank", "noopener");
+    try {
+      save(await fetchCard(login, "story"), fileName("story"));
+      setStatus("✓ LinkedIn opened with your caption. the card downloaded too: drag it into the post.");
+    } catch {
+      setStatus("✓ LinkedIn opened with your caption.");
+    }
+  };
+
   return (
     <FileBody>
       <p className="text-kw">#!/usr/bin/env share</p>
-      <ShareRow done={copied === "link"} label="the link">
-        <code className="text-str">{url}</code>
-        <button type="button" className={btn} onClick={() => void copy("link", url)}>
-          copy
-        </button>
-      </ShareRow>
-      <ShareRow done={copied === "social"} label="post it">
-        <a className={btn} href={`https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer">
-          x.com ↗
-        </a>
-        <a className={btn} href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer">
-          linkedin ↗
-        </a>
-      </ShareRow>
-      <ShareRow done={copied === "badge"} label="put it on your GitHub profile README">
-        <Image src={`/api/badge/${login}`} alt="" width={460} height={120} unoptimized className="h-auto max-w-full" />
-        <pre className="w-full overflow-x-auto rounded border border-line bg-bg p-3 text-[0.78rem] text-dim">{badge}</pre>
-        <button type="button" className={btn} onClick={() => void copy("badge", badge)}>
-          copy snippet
-        </button>
-      </ShareRow>
+      <div className="mt-4 grid gap-8 xl:grid-cols-[20rem_minmax(0,1fr)]">
+        <div>
+          <div className="flex gap-2 text-[0.8rem]">
+            {(["story", "wide"] as const).map((f) => (
+              <button key={f} type="button" onClick={() => setFormat(f)} className={`cursor-pointer rounded border px-2.5 py-1 ${format === f ? "border-accent text-accent" : "border-line text-dim"}`}>
+                --{f} {f === "story" ? "1080×1920" : "1200×630"}
+              </button>
+            ))}
+          </div>
+          <Image
+            key={format}
+            src={`/api/card/${login}?format=${format}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`}
+            alt={`Your commitFM ${format} card`}
+            width={format === "story" ? 1080 : 1200}
+            height={format === "story" ? 1920 : 630}
+            unoptimized
+            className="mt-3 h-auto w-full rounded-lg border border-line"
+          />
+        </div>
+        <div className="min-w-0">
+          <ShareRow label="share the card (phones open your apps directly)">
+            <button type="button" className={main} onClick={() => void share()}>
+              ⇪ share card
+            </button>
+            <button type="button" className={btn} onClick={() => void download()}>
+              ↓ download png
+            </button>
+          </ShareRow>
+          <ShareRow label="post it">
+            <button type="button" className={btn} onClick={() => void linkedin()}>
+              linkedin ↗
+            </button>
+            <a className={btn} href={`https://x.com/intent/post?text=${encodeURIComponent(caption(stats, "short"))}&url=${encodeURIComponent(url)}`} target="_blank" rel="noreferrer">
+              x.com ↗
+            </a>
+            <button type="button" className={btn} onClick={() => void copy(url, "link")}>
+              copy link
+            </button>
+          </ShareRow>
+          <ShareRow label="caption (edit it, it's yours)">
+            <textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              rows={9}
+              className="w-full rounded border border-line bg-bg p-3 text-[0.82rem] text-fg"
+              aria-label="Caption for your post"
+            />
+            <button type="button" className={btn} onClick={() => void copy(text, "caption")}>
+              copy caption
+            </button>
+          </ShareRow>
+          <p role="status" className="mt-4 min-h-[1.5em] text-str">
+            {status}
+          </p>
+          <ShareRow label="put it on your GitHub profile README">
+            <Image src={`/api/badge/${login}`} alt="" width={460} height={120} unoptimized className="h-auto max-w-full" />
+            <pre className="w-full overflow-x-auto rounded border border-line bg-bg p-3 text-[0.78rem] text-dim">{badge}</pre>
+            <button type="button" className={btn} onClick={() => void copy(badge, "snippet")}>
+              copy snippet
+            </button>
+          </ShareRow>
+          <p className="mt-6 text-[0.8rem] text-dim">
+            <C>{"// link previews on LinkedIn and X appear once the site is live; they cannot read localhost."}</C>
+          </p>
+        </div>
+      </div>
     </FileBody>
   );
 }

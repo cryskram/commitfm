@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { StatusBar, TitleBar } from "@/components/ide/chrome";
 import { wall } from "@/lib/album";
-import { sparkline } from "@/lib/ascii-disc";
+import { sparkline } from "@/lib/sparkline";
 import { ACCENTS } from "@/lib/palette";
 import type { Preset } from "@/lib/genre";
 import { SEASON } from "@/lib/season";

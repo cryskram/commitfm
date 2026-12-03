@@ -20,18 +20,25 @@ export async function generateMetadata({
   const stats = await publicStats(login);
   const canonical = `/@${login}`;
   if (!stats) {
+    const title = `@${login}'s ${SEASON}, pressed to vinyl`;
+    const description = `Turn @${login}'s ${SEASON} on GitHub into a song, a persona and a shareable card.`;
     return {
-      title: `@${login}`,
-      description: `Turn @${login}'s ${SEASON} on GitHub into a vinyl record.`,
+      title: { absolute: `${title} on commitFM` },
+      description,
       alternates: { canonical },
+      openGraph: { title, description, url: canonical, type: "website", siteName: "commitFM" },
+      twitter: { card: "summary_large_image", title, description },
     };
   }
   const meta = liner(stats);
+  const title = `${meta.persona.name}: @${login}'s ${SEASON} on commitFM`;
+  const description = `${meta.persona.tagline}. ${stats.totals.contributions.toLocaleString("en-US")} contributions, a ${stats.streak.longest}-day streak, and it sounds like ${meta.genre.label} at ${meta.score.bpm} BPM. ${meta.power.tier}.`;
   return {
-    title: `${meta.title} by @${login}`,
-    description: `${meta.genre.label} in ${meta.score.keyName}, ${meta.score.bpm} BPM, recorded from ${stats.totals.contributions.toLocaleString("en-US")} contributions in ${SEASON}.`,
+    title: { absolute: title },
+    description,
     alternates: { canonical },
-    openGraph: { url: canonical },
+    openGraph: { title, description, url: canonical, type: "website", siteName: "commitFM" },
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
