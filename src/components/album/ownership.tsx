@@ -1,8 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { Visibility } from "@/lib/types";
+import { SITE_URL } from "@/lib/season";
 
 type Data = {
   visibility: Visibility | null;
@@ -127,7 +129,8 @@ function OwnerControls({
         </p>
       </fieldset>
       <div>
-        <h2 className="display text-[clamp(1.8rem,5vw,2.6rem)]">Fresh pressing</h2>
+        <Embed login={login} />
+        <h2 className="display mt-12 text-[clamp(1.8rem,5vw,2.6rem)]">Fresh pressing</h2>
         <p className="mt-3 max-w-[30rem]">
           Albums refresh every few hours on their own. Committed something legendary just now? Press it again.
         </p>
@@ -144,6 +147,30 @@ function OwnerControls({
           {repressing ? "Pressing" : "Press again"}
         </button>
       </div>
+    </>
+  );
+}
+
+function Embed({ login }: { login: string }) {
+  const [copied, setCopied] = useState(false);
+  const snippet = `[![My year on commitFM](${SITE_URL}/api/badge/${login})](${SITE_URL}/@${login})`;
+  return (
+    <>
+      <h2 className="display text-[clamp(1.8rem,5vw,2.6rem)]">Put it on your profile</h2>
+      <p className="mt-3 max-w-[30rem]">Paste this into your GitHub profile README. The badge links back to this album.</p>
+      <Image src={`/api/badge/${login}`} alt="" width={460} height={120} unoptimized className="mt-4 h-auto max-w-full" />
+      <pre className="mt-4 overflow-x-auto bg-black/25 p-3 font-code text-sm">{snippet}</pre>
+      <button
+        type="button"
+        onClick={async () => {
+          await navigator.clipboard.writeText(snippet).catch(() => window.prompt("Copy this snippet", snippet));
+          setCopied(true);
+          setTimeout(() => setCopied(false), 2000);
+        }}
+        className="link mt-3 cursor-pointer"
+      >
+        {copied ? "Snippet copied" : "Copy snippet"}
+      </button>
     </>
   );
 }
