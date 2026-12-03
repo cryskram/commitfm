@@ -119,28 +119,47 @@ export async function fetchGitHubYear(login: string, ownerToken?: string) {
     .filter((r) => !r.repository.isPrivate || ownerToken)
     .slice(0, 5);
 
-  let commits: RawCommit[] = [];
-  if (repos.length > 0) {
-    const fields = repos
-      .map(
-        (r, i) => `r${i}: repository(owner: ${JSON.stringify(r.repository.owner.login)}, name: ${JSON.stringify(r.repository.name)}) {
-          defaultBranchRef { target { ... on Commit {
-            history(first: 100, author: { id: $id }, since: $from, until: $to) {
-              nodes { committedDate message additions deletions }
-            }
-          } } }
-        }`,
-      )
-      .join("\n");
-    const historyQuery = `query($id: ID!, $from: GitTimestamp!, $to: GitTimestamp!) { ${fields} }`;
-    type History = { defaultBranchRef: { target: { history?: { nodes: RawCommit[] } } } | null } | null;
+  const targets = repos.map((r) => ({ owner: r.repository.owner.login, name: r.repository.name }));
+  const commits = targets.length > 0 ? await fetchHistory(targets, user.id, from, to, token) : [];
+
+  return { user, commits, source: ownerToken ? ("owner" as const) : ("public" as const) };
+}
+
+type History = { defaultBranchRef: { target: { history?: { nodes: RawCommit[] } } } | null } | null;
+
+function historyQuery(targets: { owner: string; name: string }[], first: number) {
+  const fields = targets
+    .map(
+      (t, i) => `r${i}: repository(owner: ${JSON.stringify(t.owner)}, name: ${JSON.stringify(t.name)}) {
+        defaultBranchRef { target { ... on Commit {
+          history(first: ${first}, author: { id: $id }, since: $from, until: $to) {
+            nodes { committedDate message additions deletions }
+          }
+        } } }
+      }`,
+    )
+    .join("\n");
+  return `query($id: ID!, $from: GitTimestamp!, $to: GitTimestamp!) { ${fields} }`;
+}
+
+async function fetchHistory(
+  targets: { owner: string; name: string }[],
+  id: string,
+  from: string,
+  to: string,
+  token: string,
+): Promise<RawCommit[]> {
+  const collect = (data: Record<string, History>) =>
+    Object.values(data).flatMap((r) => r?.defaultBranchRef?.target?.history?.nodes ?? []);
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const data = await graphql<Record<string, History>>(historyQuery, { id: user.id, from, to }, token);
-      commits = Object.values(data).flatMap((r) => r?.defaultBranchRef?.target?.history?.nodes ?? []);
+      return collect(await graphql<Record<string, History>>(historyQuery(targets, 100), { id, from, to }, token));
     } catch (err) {
       if (err instanceof GitHubError && err.kind === "rate-limited") throw err;
     }
   }
-
-  return { user, commits, source: ownerToken ? ("owner" as const) : ("public" as const) };
+  const settled = await Promise.allSettled(
+    targets.map((t) => graphql<Record<string, History>>(historyQuery([t], 50), { id, from, to }, token)),
+  );
+  return settled.flatMap((r) => (r.status === "fulfilled" ? collect(r.value) : []));
 }
