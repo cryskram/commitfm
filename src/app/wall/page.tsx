@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Masthead } from "@/components/masthead";
-import { Rings } from "@/components/rings";
 import { wall } from "@/lib/album";
-import { INKS } from "@/lib/palette";
+import { STRIPES } from "@/lib/palette";
 import type { Preset } from "@/lib/genre";
 import { SEASON } from "@/lib/season";
 
 export const metadata: Metadata = {
   title: "The wall",
-  description: `Every commitFM record from ${SEASON} that its owner chose to put up, ranked by likes.`,
+  description: `Every commitFM tape from ${SEASON} that its owner chose to put up, ranked by likes.`,
 };
 
 const GENRES: { preset: Preset; name: string }[] = [
@@ -29,21 +28,21 @@ export default function WallPage({ searchParams }: PageProps<"/wall">) {
   return (
     <>
       <Masthead redirectTo="/wall" />
-      <main className="mx-auto max-w-6xl px-4 pb-20 sm:px-8">
-        <h1 className="display mt-10 text-[clamp(3rem,10vw,6.5rem)]">The wall</h1>
-        <p className="mt-5 max-w-[36rem] text-[1.25rem]">
-          Records from {SEASON} whose owners chose to put them up. Ranked by likes from signed-in listeners, so nobody
+      <main className="mx-auto max-w-5xl px-4 pb-20 sm:px-8">
+        <h1 className="headline mt-10 text-[clamp(2.8rem,9vw,5.6rem)]">The wall</h1>
+        <p className="mt-5 max-w-[36rem] text-[1.2rem]">
+          Tapes from {SEASON} whose owners chose to put them up. Ranked by likes from signed-in listeners, so nobody
           gets here by spamming commits.
         </p>
-        <Suspense fallback={<p className="mt-12">Flipping through the crate.</p>}>
-          <Chart searchParams={searchParams} />
+        <Suspense fallback={<p className="led mt-12">Flipping through the rack…</p>}>
+          <Rack searchParams={searchParams} />
         </Suspense>
       </main>
     </>
   );
 }
 
-async function Chart({ searchParams }: { searchParams: PageProps<"/wall">["searchParams"] }) {
+async function Rack({ searchParams }: { searchParams: PageProps<"/wall">["searchParams"] }) {
   const raw = (await searchParams).genre;
   const genre = GENRES.find((g) => g.preset === raw)?.preset;
   const entries = await wall({ genre }).catch(() => []);
@@ -55,7 +54,7 @@ async function Chart({ searchParams }: { searchParams: PageProps<"/wall">["searc
           All genres
         </Chip>
         {GENRES.map((g) => (
-          <Chip key={g.preset} href={`/wall?genre=${g.preset}`} active={genre === g.preset}>
+          <Chip key={g.preset} href={`/wall?genre=${g.preset}`} active={genre === g.preset} stripe={STRIPES[g.preset].stripe}>
             {g.name}
           </Chip>
         ))}
@@ -63,36 +62,35 @@ async function Chart({ searchParams }: { searchParams: PageProps<"/wall">["searc
 
       {entries.length === 0 ? (
         <div className="mt-14 max-w-[36rem]">
-          <p className="display text-[clamp(1.8rem,5vw,2.6rem)]">Nothing on this wall yet</p>
-          <p className="mt-3">
-            Press your record, sign in, and pick “The link and the wall” to be the first one up.
-          </p>
-          <Link href="/" className="condensed mt-6 inline-block rounded-full bg-paper px-5 py-2 text-[1.15rem] text-ink">
-            Press my record
+          <p className="headline text-[clamp(1.7rem,4.5vw,2.4rem)]">Nothing on this wall yet</p>
+          <p className="mt-3">Make your tape, sign in, and pick “The link and the wall” to be the first one up.</p>
+          <Link href="/" className="key deck-type mt-6 inline-block rounded-[6px] px-5 py-3 text-[0.78rem]">
+            Make my tape
           </Link>
         </div>
       ) : (
-        <ol className="mt-10">
+        <ol className="smoked mt-10 space-y-2 rounded-[12px] p-3 sm:p-4">
           {entries.map((e, i) => {
-            const inks = INKS[(e.genre as Preset) ?? "synthwave"] ?? INKS.synthwave;
+            const stripe = STRIPES[(e.genre as Preset) ?? "synthwave"]?.stripe ?? STRIPES.synthwave.stripe;
             return (
-              <li key={e.login} className="border-t border-paper/30">
+              <li key={e.login}>
                 <Link
                   href={`/@${e.login}`}
-                  className="grid grid-cols-[2.4rem_64px_1fr] items-center gap-x-4 py-4 sm:grid-cols-[3.2rem_80px_1fr_auto] sm:gap-x-6"
+                  className="group grid grid-cols-[2.6rem_1fr] items-stretch overflow-hidden rounded-[4px] bg-[#2a2f3c] shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] hover:brightness-110 sm:grid-cols-[3.4rem_1fr_auto]"
                 >
-                  <span className="display text-[1.6rem] tabular-nums sm:text-[2rem]">{i + 1}</span>
-                  <span className="block w-16 sm:w-20">
-                    <Rings weeks={e.summary?.weeks ?? []} spot={inks.spot} size={80} />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="display block truncate text-[1.25rem] sm:text-[1.6rem]">{e.summary?.title ?? `@${e.login}`}</span>
-                    <span className="block truncate text-base opacity-85">
-                      {e.summary?.name ? `${e.summary.name}, ` : ""}@{e.login}. {e.summary?.genreLabel}
+                  <span className="led flex items-center justify-center bg-black/40 text-[1.25rem] sm:text-[1.5rem]">{i + 1}</span>
+                  <span className="flex min-w-0 items-center gap-3 bg-paper px-3 py-2 text-ink sm:gap-5 sm:px-4">
+                    <span className="h-8 w-2 shrink-0 rounded-[1px]" style={{ background: stripe }} />
+                    <span className="hand min-w-0 flex-1 truncate text-[1.7rem] leading-none sm:text-[2rem]">
+                      {e.summary?.title ?? `@${e.login}`}
                     </span>
+                    <span className="hidden shrink-0 text-[0.95rem] opacity-75 sm:inline">@{e.login}</span>
                   </span>
-                  <span className="col-start-3 text-base tabular-nums opacity-85 sm:col-start-auto sm:text-right">
-                    {e.likes.toLocaleString("en-US")} {e.likes === 1 ? "like" : "likes"}
+                  <span className="deck-type col-start-2 flex items-center gap-3 bg-paper px-3 pb-2 text-[0.68rem] text-ink/75 sm:col-start-auto sm:bg-transparent sm:px-4 sm:pb-0 sm:text-text">
+                    <span className="sm:hidden">@{e.login}</span>
+                    <span>
+                      {e.likes.toLocaleString("en-US")} {e.likes === 1 ? "like" : "likes"}
+                    </span>
                   </span>
                 </Link>
               </li>
@@ -104,13 +102,14 @@ async function Chart({ searchParams }: { searchParams: PageProps<"/wall">["searc
   );
 }
 
-function Chip({ href, active, children }: { href: string; active: boolean; children: React.ReactNode }) {
+function Chip({ href, active, stripe, children }: { href: string; active: boolean; stripe?: string; children: React.ReactNode }) {
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`condensed rounded-full px-4 py-1.5 text-[1.05rem] ${active ? "bg-paper text-ink" : "outline-2 outline-paper/40 -outline-offset-2"}`}
+      className={`deck-type flex items-center gap-2 rounded-[5px] px-3 py-2 text-[0.7rem] ${active ? "key" : "bg-white/5 hover:bg-white/10"}`}
     >
+      {stripe && <span className="inline-block h-3 w-1.5 rounded-[1px]" style={{ background: stripe }} />}
       {children}
     </Link>
   );
