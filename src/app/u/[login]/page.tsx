@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInButton } from "@/components/masthead";
 import { AlbumView } from "@/components/album/album-view";
@@ -8,6 +9,7 @@ import { liner } from "@/lib/liner";
 import { normalizeLogin, SEASON } from "@/lib/season";
 
 async function publicStats(login: string) {
+  await connection();
   const record = await loadRecord(login).catch(() => null);
   return record ? statsForViewer(record, null) : null;
 }

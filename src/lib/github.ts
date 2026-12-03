@@ -86,17 +86,29 @@ function pickPoolToken() {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
+async function send(body: string, token: string) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch("https://api.github.com/graphql", {
+        method: "POST",
+        headers: {
+          authorization: `bearer ${token}`,
+          "content-type": "application/json",
+          "user-agent": "commitfm",
+        },
+        body,
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch {
+      if (attempt >= 1) throw new GitHubError("upstream", "GitHub did not answer in time");
+    }
+  }
+}
+
 async function graphql<T>(query: string, variables: Record<string, unknown>, token: string): Promise<T> {
-  const res = await fetch("https://api.github.com/graphql", {
-    method: "POST",
-    headers: {
-      authorization: `bearer ${token}`,
-      "content-type": "application/json",
-      "user-agent": "commitfm",
-    },
-    body: JSON.stringify({ query, variables }),
-    cache: "no-store",
-  });
+  const res = await send(JSON.stringify({ query, variables }), token);
+  if (res.status >= 500) throw new GitHubError("upstream", `GitHub responded ${res.status}`);
   if (res.status === 401) throw new GitHubError("unauthorized", "GitHub rejected the token");
   if (res.status === 403 || res.status === 429) throw new GitHubError("rate-limited", "GitHub rate limit reached");
   if (!res.ok) throw new GitHubError("upstream", `GitHub responded ${res.status}`);

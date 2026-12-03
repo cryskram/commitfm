@@ -28,7 +28,7 @@ const MESSAGES: Record<AlbumError["kind"], string> = {
   "not-found": "No GitHub account by that name. Check the spelling.",
   "rate-limited": "GitHub is rate limiting us right now. Sign in to use your own quota, or try again in a few minutes.",
   unauthorized: "The record plant lost its GitHub credentials. This one is on us; try again later.",
-  upstream: "GitHub did not answer properly. Try again in a minute.",
+  upstream: "GitHub is slow to answer right now. Give it another spin in a moment.",
 };
 
 export function albumErrorResponse(err: unknown) {

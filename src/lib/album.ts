@@ -21,8 +21,21 @@ export class AlbumError extends Error {
 
 const cacheKey = (login: string) => `album:v1:${SEASON}:${login}`;
 
+const memory = (globalThis as unknown as { _albums?: Map<string, { record: AlbumRecord; until: number }> })._albums ??
+  new Map<string, { record: AlbumRecord; until: number }>();
+(globalThis as unknown as { _albums?: typeof memory })._albums = memory;
+
+function remember(login: string, record: AlbumRecord) {
+  if (memory.size > 500) memory.delete(memory.keys().next().value!);
+  memory.set(login, { record, until: Date.now() + CACHE_TTL * 1000 });
+}
+
 export async function loadRecord(login: string): Promise<AlbumRecord | null> {
   const r = redis();
+  if (!r && !hasDatabase()) {
+    const hit = memory.get(login);
+    return hit && hit.until > Date.now() ? hit.record : null;
+  }
   if (r) {
     const cached = await r.get<AlbumRecord>(cacheKey(login));
     if (cached) return cached;
@@ -36,7 +49,11 @@ export async function loadRecord(login: string): Promise<AlbumRecord | null> {
 async function saveRecord(login: string, patch: Partial<AlbumRecord>) {
   const r = redis();
   if (!hasDatabase()) {
-    if (!r) return;
+    if (!r) {
+      const prev = memory.get(login)?.record ?? emptyRecord(login);
+      remember(login, { ...prev, ...patch, updatedAt: new Date() });
+      return;
+    }
     const prev = (await r.get<AlbumRecord>(cacheKey(login))) ?? emptyRecord(login);
     await r.set(cacheKey(login), { ...prev, ...patch, updatedAt: new Date() }, { ex: CACHE_TTL });
     return;
@@ -100,7 +117,8 @@ export async function pressAlbum(opts: {
   }
 
   const existing = record ? (asOwner ? record.ownerStats : record.publicStats) : null;
-  if (record && existing && isFresh(existing) && !opts.force) {
+  const betterZone = Boolean(existing && existing.timeZone === "UTC" && opts.timeZone && opts.timeZone !== "UTC");
+  if (record && existing && isFresh(existing) && !opts.force && !betterZone) {
     return { record, stats: statsForViewer(record, viewer?.login ?? null) ?? existing };
   }
 
