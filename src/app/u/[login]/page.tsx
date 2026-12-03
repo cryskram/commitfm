@@ -20,7 +20,7 @@ export async function generateMetadata({
   const stats = await publicStats(login);
   const canonical = `/@${login}`;
   if (!stats) {
-    const title = `@${login}'s ${SEASON}, pressed to vinyl`;
+    const title = `@${login}'s ${SEASON}, spinning on vinyl`;
     const description = `Turn @${login}'s ${SEASON} on GitHub into a song, a persona and a shareable card.`;
     return {
       title: { absolute: `${title} on commitFM` },

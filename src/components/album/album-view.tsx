@@ -47,7 +47,7 @@ async function requestAlbum(login: string, force: boolean): Promise<Payload | Fa
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ timeZone, force }),
     }).catch(() => null);
-    if (!res) return { error: "network", message: "could not reach the pressing plant. check your connection and try again." };
+    if (!res) return { error: "network", message: "could not reach the record plant. check your connection and try again." };
     const body = await res.json().catch(() => null);
     if (res.ok && body) return body as Payload;
     if (res.status === 409 && attempt < 5) {
@@ -136,7 +136,7 @@ function Terminal({
             }}
           >
             <label htmlFor="term" className="shrink-0">
-              <span className="text-kw">$ </span>commitfm press <span className="text-str">@</span>
+              <span className="text-kw">$ </span>commitfm spin <span className="text-str">@</span>
             </label>
             <input
               id="term"
@@ -147,7 +147,7 @@ function Terminal({
               autoCapitalize="none"
               spellCheck={false}
               className="field min-w-0 flex-1 text-str placeholder:italic"
-              aria-label="Press another GitHub username"
+              aria-label="Spin another GitHub username"
             />
           </form>
         )}
@@ -160,7 +160,7 @@ function Terminal({
 function Pending({ login, failure, signIn }: { login: string; failure: Failure | null; signIn: ReactNode }) {
   const router = useRouter();
   const lines: Line[] = [
-    { tone: "in", text: `commitfm press @${login}` },
+    { tone: "in", text: `commitfm spin @${login}` },
     { tone: "info", text: `resolving github.com/${login}` },
     ...(failure
       ? [
@@ -182,7 +182,7 @@ function Pending({ login, failure, signIn }: { login: string; failure: Failure |
               calendar={BLANK}
               accent={failure ? "#ff7a7a" : "#ff5fa2"}
               label={`@${login}`}
-              sublabel={failure ? "error" : "pressing…"}
+              sublabel={failure ? "error" : "cutting…"}
               playing={!failure}
               ariaLabel="A blank record while the album is being made"
             />
@@ -190,7 +190,7 @@ function Pending({ login, failure, signIn }: { login: string; failure: Failure |
         </div>
         {!failure && (
           <div className="px-4 pb-4 sm:px-8">
-            <PressBar label={`pressing @${login}: reading commits, cutting grooves, writing the credits…`} />
+            <PressBar label={`spinning up @${login}: reading commits, cutting grooves, writing the credits…`} />
           </div>
         )}
         <Terminal
@@ -201,7 +201,7 @@ function Pending({ login, failure, signIn }: { login: string; failure: Failure |
           }}
         />
       </main>
-      <StatusBar left={<span>{failure ? "✗ error" : "◌ pressing"}</span>} right={<span>@{login}</span>} />
+      <StatusBar left={<span>{failure ? "✗ error" : "◌ cutting grooves"}</span>} right={<span>@{login}</span>} />
     </div>
   );
 }
@@ -272,7 +272,7 @@ function Workbench({
   usePaletteShortcut(setPalette);
 
   const [lines, setLines] = useState<Line[]>(() => [
-    { tone: "in", text: `commitfm press @${login}` },
+    { tone: "in", text: `commitfm spin @${login}` },
     {
       tone: "ok",
       text: `${stats.totals.contributions.toLocaleString("en-US")} contributions in ${SEASON}${stats.source === "owner" ? " (private included)" : " (public only)"}`,
@@ -280,7 +280,7 @@ function Workbench({
     { tone: "ok", text: `genre: ${meta.genre.label}` },
     { tone: "ok", text: `key: ${meta.score.keyName} at ${meta.score.bpm} BPM, ${formatTime(meta.score.duration)} long` },
     { tone: "ok", text: `melody spelled from ${meta.score.motifLetters.join(" ") || "silence"}` },
-    { tone: "info", text: "press space to play. drag the record to scratch." },
+    { tone: "info", text: "hit space to play. drag the record to scratch." },
   ]);
   const log = useCallback((l: Line) => setLines((prev) => [...prev.slice(-80), l]), []);
 
@@ -360,7 +360,7 @@ function Workbench({
   const pressOther = useCallback(
     (raw: string) => {
       const next = raw.trim().replace(/^@/, "");
-      log({ tone: "in", text: `commitfm press @${next}` });
+      log({ tone: "in", text: `commitfm spin @${next}` });
       if (!LOGIN_PATTERN.test(next)) {
         log({ tone: "err", text: `"${next}" is not a valid GitHub username` });
         return;
@@ -392,7 +392,7 @@ function Workbench({
       ...files.map((f) => ({ id: `open-${f.id}`, title: `open ${f.name}`, run: () => openFile(f.id) })),
       { id: "card", title: "share my card", hint: "image + caption", run: () => openFile("share") },
       { id: "wav", title: "export song as wav", hint: "about a minute", run: () => void record() },
-      { id: "press", title: "press <username>", hint: "another record", takesArg: true, run: (arg: string) => pressOther(arg) },
+      { id: "spin", title: "spin <username>", hint: "another record", takesArg: true, run: (arg: string) => pressOther(arg) },
       { id: "wall", title: "open the wall", run: () => router.push("/wall") },
       { id: "home", title: "go home", run: () => router.push("/") },
     ],

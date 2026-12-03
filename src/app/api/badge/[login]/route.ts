@@ -21,7 +21,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ login: string 
     })
     .join("");
   const title = esc(card?.summary.title ?? "Your year in code");
-  const line = esc(card ? `// ${card.summary.genreLabel}` : "// pressed to vinyl");
+  const line = esc(card ? `// ${card.summary.genreLabel}` : "// spinning on vinyl");
   const meta = esc(card ? `${card.summary.bpm}bpm  ${card.summary.keyName}` : "commitfm.vercel.app");
   const who = esc(login ? `@${login}` : "commitFM");
 

@@ -58,7 +58,7 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
               }
               if (e.key === "Enter" && results[index]) run(results[index]);
             }}
-            placeholder="press torvalds, open wall, sign in…"
+            placeholder="spin torvalds, open the wall, sign in…"
             className="field text-fg placeholder:text-dim"
             aria-label="Command"
           />
@@ -78,7 +78,7 @@ export function CommandPalette({ open, onClose, commands }: { open: boolean; onC
               </button>
             </li>
           ))}
-          {results.length === 0 && <li className="px-4 py-3 text-dim">No command matches. Try “press &lt;username&gt;”.</li>}
+          {results.length === 0 && <li className="px-4 py-3 text-dim">No command matches. Try “spin &lt;username&gt;”.</li>}
         </ul>
       </div>
     </div>

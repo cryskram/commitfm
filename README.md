@@ -2,7 +2,7 @@
 
 Now playing: your commits.
 
-commitFM presses a year on GitHub into a vinyl record you can play, scratch and share. The whole site is a developer workstation: type `commitfm press @username` in the terminal and your year comes back as a song, a tracklist, liner notes, credits and a shareable page at `commitfm.vercel.app/@username`.
+commitFM turns a year on GitHub into a vinyl record you can play, scratch and share. The whole site is a developer workstation: type `commitfm spin @username` in the terminal and your year comes back as a song, a tracklist, liner notes, credits and a shareable page at `commitfm.vercel.app/@username`.
 
 ## Features
 
@@ -22,7 +22,7 @@ commitFM presses a year on GitHub into a vinyl record you can play, scratch and 
 - **Share it anywhere.** On phones, Share card hands the image and caption straight to Instagram, LinkedIn, X or anything else installed. On desktop, the LinkedIn button opens the composer with your caption pre-filled and downloads the card to attach, and X opens with a short caption and the link. The caption is editable. Link previews on LinkedIn, X and Slack use the landscape card.
 - **README badge.** Paste a badge with a mini vinyl into your GitHub profile README.
 - **The wall.** Owners can put their record on a public leaderboard ranked by likes from signed-in listeners, with `--genre` filters and a sparkline of each year.
-- **Your record, your call.** Anyone can press a record from public data. Signed-in owners choose who can listen in `settings.json`: only them, anyone with the link, or the link plus the wall.
+- **Your record, your call.** Anyone can spin up a record from public data. Signed-in owners choose who can listen in `settings.json`: only them, anyone with the link, or the link plus the wall.
 
 ## How the music is made
 
@@ -56,7 +56,7 @@ Everything is deterministic: no randomness, no AI audio model, and no audio rend
 - Signed out, commitFM reads only public activity, the same numbers a GitHub profile already shows.
 - Signed in, it asks for `read:user` and nothing more. That adds private contribution *counts* to the calendar. It never sees repo contents, never sees private repo names, and never gets write access.
 - The page at `/@username` serves the public-only copy until the owner signs in and picks who can listen. Owners can hide their record completely.
-- Records refresh every six hours. Owners can press a fresh copy at any time.
+- Records refresh every six hours. Owners can cut a fresh copy at any time.
 
 ## Running locally
 
@@ -66,7 +66,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The only variable you need locally is `GITHUB_TOKENS`. Without MongoDB and Redis, the app still works but presses every record fresh and the wall stays empty.
+The only variable you need locally is `GITHUB_TOKENS`. Without MongoDB and Redis, the app still works but builds every record fresh and the wall stays empty.
 
 ### Environment variables
 
@@ -88,7 +88,7 @@ The only variable you need locally is `GITHUB_TOKENS`. Without MongoDB and Redis
 
 | Route | Method | What it does |
 | --- | --- | --- |
-| `/api/album/:login` | POST | Presses or returns the album for a user. Body: `{ timeZone, force }`. |
+| `/api/album/:login` | POST | Builds or returns the record for a user. Body: `{ timeZone, force }`. |
 | `/api/album/:login/visibility` | POST | Owner only. Body: `{ visibility: "hidden" \| "link" \| "wall" }`. |
 | `/api/album/:login/like` | POST | Signed-in users like or unlike an album on the wall. |
 | `/api/album/:login/play` | POST | Counts a play. |

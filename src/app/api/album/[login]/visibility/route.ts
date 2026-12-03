@@ -19,7 +19,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ login: string 
   }
   const record = await loadRecord(login);
   if (!record?.ownerStats) {
-    return NextResponse.json({ error: "no-album", message: "Press your record while signed in first." }, { status: 409 });
+    return NextResponse.json({ error: "no-album", message: "Open your record while signed in first." }, { status: 409 });
   }
   await setVisibility(login, visibility);
   return NextResponse.json({ visibility });

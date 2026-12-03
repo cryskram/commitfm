@@ -64,11 +64,11 @@ async function Chart({ searchParams }: { searchParams: PageProps<"/wall">["searc
         <div className="mt-8 text-[0.9rem]">
           <p className="text-num">[warn] 0 records on this wall yet</p>
           <p className="mt-2 text-dim">
-            press your record, sign in, and set <span className="text-str">&quot;visibility&quot;: &quot;wall&quot;</span> in
+            spin your record, sign in, and set <span className="text-str">&quot;visibility&quot;: &quot;wall&quot;</span> in
             settings.json to be the first one up.
           </p>
           <Link href="/" className="mt-5 inline-block rounded bg-kw px-3 py-1.5 font-bold text-bg">
-            ↵ press my record
+            ↵ spin my record
           </Link>
         </div>
       ) : (

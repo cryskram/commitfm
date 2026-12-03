@@ -428,7 +428,7 @@ export function ShareFile({
                 <span className="text-[2.2rem]" aria-hidden>
                   ◉
                 </span>
-                <PressBar label={`pressing your ${format} artwork…`} />
+                <PressBar label={`cutting your ${format} artwork…`} />
               </div>
             )}
             <Image
@@ -624,16 +624,16 @@ export function SettingsFile({
       <p role="status" className="mt-3 min-h-[1.5em] text-str">
         {message}
       </p>
-      <p className="mt-6 text-dim">$ commitfm press --fresh</p>
+      <p className="mt-6 text-dim">$ commitfm spin --fresh</p>
       <button
         type="button"
         disabled={busy}
         onClick={async () => {
           setBusy(true);
-          setMessage("… pressing a fresh copy");
+          setMessage("… cutting a fresh copy");
           await onRepress();
           setBusy(false);
-          setMessage("✓ fresh copy pressed");
+          setMessage("✓ fresh copy cut");
         }}
         className="mt-2 cursor-pointer rounded bg-kw px-3 py-1 font-bold text-bg disabled:opacity-60"
       >

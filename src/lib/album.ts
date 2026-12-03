@@ -113,7 +113,7 @@ export async function pressAlbum(opts: {
   const r = redis();
   const lockKey = `lock:${SEASON}:${login}:${asOwner ? "o" : "p"}`;
   if (r && !(await r.set(lockKey, 1, { nx: true, ex: 40 }))) {
-    throw new AlbumError("busy", "This album is already being pressed");
+    throw new AlbumError("busy", "This album is already being cut");
   }
 
   try {

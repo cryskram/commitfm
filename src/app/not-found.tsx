@@ -12,9 +12,9 @@ export default function NotFound() {
           </p>
           <p className="mt-1 text-err">cat: side-c.ascii: No such file or directory</p>
           <h1 className="wide mt-8 text-[clamp(2.4rem,8vw,4.6rem)]">404</h1>
-          <p className="mt-3 text-dim">This page was never pressed. Check the address, or start from a username.</p>
+          <p className="mt-3 text-dim">This record was never cut. Check the address, or start from a username.</p>
           <Link href="/" className="mt-6 inline-block rounded bg-kw px-3 py-1.5 font-bold text-bg">
-            ↵ press a record
+            ↵ spin a record
           </Link>
         </div>
       </main>
