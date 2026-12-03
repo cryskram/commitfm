@@ -185,10 +185,10 @@ export function Vinyl({
       ctx.textBaseline = "middle";
       const size = Math.max(10, R * 0.075);
       ctx.font = `700 ${size}px ${family}`;
-      ctx.fillText(s.label, 0, s.sublabel ? -size * 0.55 : 0, HOLE * R * 1.7);
+      ctx.fillText(s.label, 0, -size * 0.95, HOLE * R * 1.7);
       if (s.sublabel) {
         ctx.font = `500 ${size * 0.72}px ${family}`;
-        ctx.fillText(s.sublabel, 0, size * 0.75, HOLE * R * 1.7);
+        ctx.fillText(s.sublabel, 0, size * 0.95, HOLE * R * 1.7);
       }
       ctx.beginPath();
       ctx.arc(0, 0, Math.max(2.5, R * 0.018), 0, Math.PI * 2);

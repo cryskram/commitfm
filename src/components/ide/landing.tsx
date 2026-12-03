@@ -138,7 +138,7 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
         }
       />
 
-      <div className="grid flex-1 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_26rem]">
+      <div className="grid flex-1 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <aside className="hidden border-r border-line bg-panel lg:block" aria-label="Explorer">
           <p className="px-4 pt-4 pb-2 text-[0.7rem] tracking-wider text-dim">Explorer</p>
           <p className="px-4 py-1 text-[0.8rem] text-fg">▾ try/</p>
@@ -165,12 +165,12 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
 
         <main className="flex min-w-0 flex-col">
           <div className="flex overflow-x-auto border-b border-line bg-panel">
-            <Tab name="vinyl.ascii" active={tab === "vinyl"} onClick={() => setTab("vinyl")} dot="#ff5fa2" />
+            <Tab name="record.vinyl" active={tab === "vinyl"} onClick={() => setTab("vinyl")} dot="#ff5fa2" />
             <Tab name="mix.ts" active={tab === "mix"} onClick={() => setTab("mix")} />
             <Tab name="privacy.md" active={tab === "privacy"} onClick={() => setTab("privacy")} />
           </div>
 
-          <div className="scanline relative flex-1 bg-bg">
+          <div className="relative flex-1 bg-bg">
             {tab === "vinyl" && (
               <div className="flex h-full flex-col px-4 pt-6 sm:px-8 sm:pt-8">
                 <h1 className="wide text-[clamp(1.9rem,5.2vw,3.6rem)] text-fg">
@@ -284,12 +284,6 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
           </section>
         </main>
 
-        <aside className="hidden border-l border-line bg-panel xl:block" aria-label="Inspector">
-          <p className="border-b border-line px-4 py-2.5 text-[0.75rem] text-dim">mix.ts</p>
-          <div className="py-3">
-            <Code lines={MIX} />
-          </div>
-        </aside>
       </div>
 
       <StatusBar

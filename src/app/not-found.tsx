@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col">
       <TitleBar path="~/records/404" />
-      <main className="scanline flex-1 bg-bg px-4 py-12 sm:px-8">
+      <main className="flex-1 bg-bg px-4 py-12 sm:px-8">
         <div className="mx-auto max-w-3xl text-[0.95rem]">
           <p>
             <span className="text-kw">$ </span>cat side-c.ascii

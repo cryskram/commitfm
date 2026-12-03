@@ -98,6 +98,7 @@ function Terminal({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [value, setValue] = useState("");
+  const [open, setOpen] = useState(true);
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [lines]);
@@ -114,9 +115,11 @@ function Terminal({
       <div className="flex h-8 items-center gap-4 border-b border-line px-4 text-[0.72rem] text-dim">
         <span className="border-b border-kw pb-0.5 text-fg">terminal</span>
         <span>mix.log</span>
-        <span className="ml-auto hidden sm:inline">space play · j/k track · ⌘K</span>
+        <button type="button" onClick={() => setOpen((o) => !o)} className="ml-auto cursor-pointer hover:text-fg" aria-expanded={open}>
+          {open ? "hide ▾" : "show ▴"}
+        </button>
       </div>
-      <div ref={scroller} className="h-40 overflow-y-auto px-4 py-2 text-[0.8rem] leading-[1.65]" aria-live="off">
+      <div ref={scroller} className={`${open ? "h-28 sm:h-32" : "hidden"} overflow-y-auto px-4 py-2 text-[0.8rem] leading-[1.65]`} aria-live="off">
         {lines.map((l, i) => (
           <p key={i} className={`whitespace-pre-wrap ${tone[l.tone]}`}>
             {l.tone === "in" ? <span className="text-kw">$ </span> : l.tone === "err" ? "✗ " : l.tone === "ok" ? "✓ " : l.tone === "hot" ? "▲ " : "  "}
@@ -148,7 +151,7 @@ function Terminal({
           </form>
         )}
       </div>
-      {footer}
+      {open && footer}
     </section>
   );
 }
@@ -172,7 +175,7 @@ function Pending({ login, failure, signIn }: { login: string; failure: Failure |
     <div className="flex min-h-dvh flex-col">
       <TitleBar path={`~/records/@${login}/${SEASON}.mix`} right={<span id="signin-slot">{signIn}</span>} />
       <main className="flex flex-1 flex-col">
-        <div className="scanline relative min-h-[22rem] flex-1 bg-bg">
+        <div className="relative min-h-[22rem] flex-1 bg-bg">
           <div className="absolute inset-0 px-4 py-6">
             <Vinyl
               calendar={BLANK}
@@ -200,7 +203,7 @@ function Pending({ login, failure, signIn }: { login: string; failure: Failure |
 type FileId = "vinyl" | "tracklist" | "languages" | "hours" | "stats" | "lyrics" | "credits" | "share" | "settings";
 
 const FILES: { id: FileId; name: string }[] = [
-  { id: "vinyl", name: "vinyl.ascii" },
+  { id: "vinyl", name: "record.vinyl" },
   { id: "tracklist", name: "tracklist.md" },
   { id: "languages", name: "languages.json" },
   { id: "hours", name: "hours.log" },
@@ -253,7 +256,7 @@ function Workbench({
 }) {
   const router = useRouter();
   const meta = useMemo(() => liner(stats), [stats]);
-  const { accent, accentName } = ACCENTS[meta.genre.preset];
+  const { accent } = ACCENTS[meta.genre.preset];
   const isOwner = Boolean(data?.isOwner);
   const files = useMemo(() => FILES.filter((f) => f.id !== "settings" || isOwner), [isOwner]);
   const [open, setOpen] = useState<FileId[]>(["vinyl", "tracklist", "languages"]);
@@ -458,7 +461,7 @@ function Workbench({
             {formatTime(player.seconds)} / {formatTime(meta.score.duration)}
           </span>
         </div>
-        <div className="pb-5">
+        <div className="max-w-[46rem] pb-5">
           <Sequencer calendar={stats.calendar} activeBar={activeBar} activeStep={player.position.step} />
         </div>
       </div>
@@ -472,18 +475,6 @@ function Workbench({
     share: <ShareFile login={login} title={meta.title} />,
     settings: <SettingsFile login={login} initial={data?.visibility ?? null} onRepress={onRepress} />,
   };
-
-  const nowPlaying = [
-    ["track", track ? `"${track.side}${track.number} ${track.title}"` : "null"],
-    ["state", `"${player.state}"`],
-    ["bar", activeBar >= 0 ? String(activeBar + 1) : "0"],
-    ["step", player.position.step >= 0 ? String(player.position.step + 1) : "0"],
-    ["bpm", String(meta.score.bpm)],
-    ["key", `"${meta.score.keyName}"`],
-    ["swing", meta.score.swing.toFixed(2)],
-    ["glitch", meta.score.glitch.toFixed(2)],
-    ["ink", `"${accentName}"`],
-  ];
 
   return (
     <div className="flex min-h-dvh flex-col" style={{ "--accent": accent } as CSSProperties}>
@@ -501,7 +492,7 @@ function Workbench({
         }
       />
 
-      <div className="grid flex-1 lg:grid-cols-[15rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)_19rem]">
+      <div className="grid flex-1 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <aside className="hidden border-r border-line bg-panel lg:block" aria-label="Explorer">
           <p className="px-4 pt-4 pb-2 text-[0.7rem] tracking-wider text-dim">Explorer</p>
           <p className="truncate px-4 py-1 text-[0.8rem] text-fg">▾ @{login}/</p>
@@ -558,7 +549,7 @@ function Workbench({
                 ))}
             </div>
           </div>
-          <div className="scanline relative flex-1 overflow-y-auto bg-bg lg:min-h-[32rem]">{body[tab]}</div>
+          <div className="relative flex-1 overflow-y-auto bg-bg lg:min-h-[32rem]">{body[tab]}</div>
           <Terminal
             lines={lines}
             onPress={pressOther}
@@ -573,31 +564,6 @@ function Workbench({
           />
         </main>
 
-        <aside className="hidden border-l border-line bg-panel xl:block" aria-label="Now playing">
-          <p className="border-b border-line px-4 py-2.5 text-[0.75rem] text-dim">now-playing.json</p>
-          <div className="px-4 py-3 text-[0.8rem] leading-[1.8]">
-            <p>{"{"}</p>
-            {nowPlaying.map(([k, v]) => (
-              <p key={k} className="truncate pl-4">
-                <span className="text-fg">&quot;{k}&quot;</span>:{" "}
-                <span className={v.startsWith('"') ? "text-str" : v === "null" ? "text-kw" : "text-num"}>{v}</span>,
-              </p>
-            ))}
-            <p className="pl-4">
-              <span className="text-fg">&quot;level&quot;</span>:{" "}
-              <span className="text-accent">{"▮".repeat(Math.round(level * 12)).padEnd(12, "▯")}</span>
-            </p>
-            <p>{"}"}</p>
-          </div>
-          <p className="border-y border-line px-4 py-2.5 text-[0.75rem] text-dim">credits.txt</p>
-          <div className="space-y-1 px-4 py-3 text-[0.75rem]">
-            {meta.credits.slice(0, 6).map((c) => (
-              <p key={c.role}>
-                <span className="text-type">{c.role}</span> <span className="text-dim">{c.credit}</span>
-              </p>
-            ))}
-          </div>
-        </aside>
       </div>
 
       <StatusBar

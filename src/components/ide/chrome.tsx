@@ -34,8 +34,11 @@ export function TitleBar({ path, onPalette, right }: { path: string; onPalette?:
 
 export function StatusBar({ left, right }: { left: ReactNode; right: ReactNode }) {
   return (
-    <footer className="flex h-7 items-center justify-between gap-4 overflow-hidden bg-kw/90 px-3 text-[0.72rem] whitespace-nowrap text-bg">
-      <span className="flex items-center gap-4 overflow-hidden">{left}</span>
+    <footer className="flex h-7 items-center justify-between gap-4 overflow-hidden border-t border-line bg-panel px-3 text-[0.72rem] whitespace-nowrap text-dim">
+      <span className="flex items-center gap-4 overflow-hidden">
+        <span aria-hidden className="size-2 rounded-full bg-accent" />
+        {left}
+      </span>
       <span className="flex items-center gap-4">{right}</span>
     </footer>
   );

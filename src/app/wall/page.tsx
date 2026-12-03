@@ -19,7 +19,7 @@ export default function WallPage({ searchParams }: PageProps<"/wall">) {
   return (
     <div className="flex min-h-dvh flex-col">
       <TitleBar path={`~/records/wall/${SEASON}`} />
-      <main className="scanline flex-1 bg-bg px-4 py-8 sm:px-8">
+      <main className="flex-1 bg-bg px-4 py-8 sm:px-8">
         <div className="mx-auto max-w-6xl">
           <h1 className="wide text-[clamp(2.2rem,7vw,4.6rem)]">
             the <span className="text-kw">wall</span>
