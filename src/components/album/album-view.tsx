@@ -46,8 +46,9 @@ async function requestAlbum(login: string, force: boolean): Promise<Payload | Fa
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ timeZone, force }),
+      signal: AbortSignal.timeout(45000),
     }).catch(() => null);
-    if (!res) return { error: "network", message: "could not reach the record plant. check your connection and try again." };
+    if (!res) return { error: "network", message: "GitHub is taking too long to answer. give it another spin." };
     const body = await res.json().catch(() => null);
     if (res.ok && body) return body as Payload;
     if (res.status === 409 && attempt < 5) {
@@ -84,7 +85,12 @@ export function AlbumView({ login, initial, signIn }: { login: string; initial: 
 
   const repress = useCallback(async () => settle(await requestAlbum(login, true)), [login, settle]);
 
-  if (!stats) return <Pending login={login} failure={failure} signIn={signIn} />;
+  const retry = () => {
+    setFailure(null);
+    void requestAlbum(login, false).then(settle);
+  };
+
+  if (!stats) return <Pending login={login} failure={failure} signIn={signIn} onRetry={retry} />;
   return <Workbench login={login} stats={stats} data={data} onRepress={repress} signIn={signIn} />;
 }
 
@@ -157,7 +163,7 @@ function Terminal({
   );
 }
 
-function Pending({ login, failure, signIn }: { login: string; failure: Failure | null; signIn: ReactNode }) {
+function Pending({ login, failure, signIn, onRetry }: { login: string; failure: Failure | null; signIn: ReactNode; onRetry: () => void }) {
   const router = useRouter();
   const lines: Line[] = [
     { tone: "in", text: `commitfm spin @${login}` },
@@ -188,11 +194,18 @@ function Pending({ login, failure, signIn }: { login: string; failure: Failure |
             />
           </div>
         </div>
-        {!failure && (
-          <div className="px-4 pb-4 sm:px-8">
+        <div className="px-4 pb-4 sm:px-8">
+          {failure ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <p className="text-err">✗ {failure.message}</p>
+              <button type="button" onClick={onRetry} className="cursor-pointer rounded bg-kw px-3 py-1.5 font-bold text-bg">
+                ↻ try again
+              </button>
+            </div>
+          ) : (
             <PressBar label={`spinning up @${login}: reading commits, cutting grooves, writing the credits…`} />
-          </div>
-        )}
+          )}
+        </div>
         <Terminal
           lines={lines}
           onPress={(raw) => {
