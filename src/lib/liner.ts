@@ -1,7 +1,7 @@
 import type { AlbumStats } from "./types";
 import { genreFor } from "./genre";
 import { persona, powerScore } from "./persona";
-import { buildScore, hashString, nightShare, peakHour, rng, type Score } from "./sound/score";
+import { buildScore, peakHour, rng, type Score } from "./sound/score";
 
 export type Track = {
   side: "A" | "B";
