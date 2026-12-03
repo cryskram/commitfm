@@ -61,7 +61,9 @@ export function buildStats(input: {
     const start = new Date(`${first.date}T00:00:00Z`);
     start.setUTCDate(start.getUTCDate() - first.weekday);
     calendarStart = start.toISOString().slice(0, 10);
+    const today = now.toISOString().slice(0, 10);
     for (const d of days) {
+      if (d.date > today) continue;
       const idx = Math.round((Date.parse(`${d.date}T00:00:00Z`) - start.getTime()) / 86_400_000);
       if (idx >= 0 && idx < calendar.length) calendar[idx] = d.contributionCount;
     }
@@ -72,7 +74,7 @@ export function buildStats(input: {
   let run = 0;
   let busiestDay: AlbumStats["busiestDay"] = null;
   let activeDays = 0;
-  for (const d of days) {
+  for (const d of days.filter((day) => day.date <= now.toISOString().slice(0, 10))) {
     if (d.contributionCount > 0) {
       activeDays++;
       run++;
