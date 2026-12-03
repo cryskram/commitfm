@@ -20,7 +20,7 @@ commitFM turns a year on GitHub into a vinyl record you can play, scratch and sh
 - **Export to WAV.** Render the song to a WAV file.
 - **A card to share.** One tap renders your year as a record release: an album sleeve with your persona as the title, the vinyl sliding out, a level sticker, and a back cover with the Side A/B tracklist, credits and a barcode cut from your 53 weekly commit totals. It comes as a 1080×1920 story or a 1200×630 landscape card, with a progress bar while the artwork renders.
 - **Share it anywhere.** On phones, Share card hands the image and caption straight to Instagram, LinkedIn, X or anything else installed. On desktop, the LinkedIn button opens the composer with your caption pre-filled and downloads the card to attach, and X opens with a short caption and the link. The caption is editable. Link previews on LinkedIn, X and Slack use the landscape card.
-- **README badge.** Paste a badge with a mini vinyl into your GitHub profile README.
+- **A header for your GitHub profile.** Paste one line into your profile README and get an 840×230 banner: your vinyl with tonearm, persona, level, genre and the full contribution heatmap, linking back to your record.
 - **The wall.** Owners can put their record on a public leaderboard ranked by likes from signed-in listeners, with `--genre` filters and a sparkline of each year.
 - **Your record, your call.** Anyone can spin up a record from public data. Signed-in owners choose who can listen in `settings.json`: only them, anyone with the link, or the link plus the wall.
 
