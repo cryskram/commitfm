@@ -1,5 +1,6 @@
 import type { AlbumStats } from "./types";
 import { genreFor } from "./genre";
+import { persona, powerScore } from "./persona";
 import { buildScore, hashString, nightShare, peakHour, rng, type Score } from "./sound/score";
 
 export type Track = {
@@ -77,20 +78,6 @@ export function tracklist(stats: AlbumStats, score: Score): Track[] {
   });
 }
 
-export function albumTitle(stats: AlbumStats, score: Score) {
-  const r = rng(hashString(`title:${stats.login}`));
-  const peak = peakHour(stats.hours);
-  const word = stats.sample.topWords[0]?.[0];
-  const options: string[] = ["Works on My Machine", `Songs in ${score.keyName}`];
-  if (peak !== null && nightShare(stats.hours) > 0.25) options.push(`Live at ${hourLabel(peak)}`);
-  if (word) options.push(`${word[0].toUpperCase()}${word.slice(1)} (Deluxe Edition)`);
-  if (stats.streak.longest >= 14) options.push(`${stats.streak.longest} Days Straight`);
-  if (stats.sample.deletions > stats.sample.additions) options.push("Less Is More");
-  if (stats.sample.kinds.fix > stats.sample.kinds.feat) options.push("Patch Notes");
-  if (stats.totals.contributions === 0) options.push("Silence Is a Feature");
-  return options[Math.floor(r() * options.length)];
-}
-
 export function shift(stats: AlbumStats) {
   const peak = peakHour(stats.hours);
   if (peak === null) return "No fixed hours";
@@ -156,10 +143,13 @@ export function credits(stats: AlbumStats, score: Score) {
 export function liner(stats: AlbumStats) {
   const score = buildScore(stats);
   const genre = genreFor(stats);
+  const who = persona(stats);
   return {
     score,
     genre,
-    title: albumTitle(stats, score),
+    persona: who,
+    power: powerScore(stats),
+    title: who.name,
     shift: shift(stats),
     tracks: tracklist(stats, score),
     credits: credits(stats, score),
