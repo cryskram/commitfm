@@ -1,7 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LOGIN_PATTERN, SEASON } from "@/lib/season";
 import { rng } from "@/lib/sound/score";
 import { Vinyl } from "@/components/vinyl/vinyl";
@@ -15,8 +22,11 @@ const DEMO: number[] = (() => {
     const w = Math.floor(i / 7);
     const d = i % 7;
     const season = 0.5 + 0.5 * Math.sin((w / 53) * Math.PI * 2.4 + 0.6);
-    const p = season * (d === 0 || d === 6 ? 0.35 : 1) * (w > 15 && w < 19 ? 0.1 : 1);
-    return r() < p * 0.9 ? Math.round(r() * 9 * p * (w > 34 && w < 44 ? 1.6 : 1)) : 0;
+    const p =
+      season * (d === 0 || d === 6 ? 0.35 : 1) * (w > 15 && w < 19 ? 0.1 : 1);
+    return r() < p * 0.9
+      ? Math.round(r() * 9 * p * (w > 34 && w < 44 ? 1.6 : 1))
+      : 0;
   });
 })();
 
@@ -64,13 +74,22 @@ const MIX = [
 
 type Line = { kind: "in" | "ok" | "err" | "info"; text: string };
 
-export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefined; signIn: ReactNode }) {
+export function LandingIDE({
+  viewer,
+  signIn,
+}: {
+  viewer: string | null | undefined;
+  signIn: ReactNode;
+}) {
   const router = useRouter();
   const [palette, setPalette] = useState(false);
   const [tab, setTab] = useState<"vinyl" | "privacy" | "mix">("vinyl");
   const [value, setValue] = useState("");
   const [log, setLog] = useState<Line[]>([
-    { kind: "info", text: "commitFM v2026.12 · type a GitHub username and hit enter" },
+    {
+      kind: "info",
+      text: "commitFM v2026.12 · type a GitHub username and hit enter",
+    },
   ]);
   const input = useRef<HTMLInputElement>(null);
   usePaletteShortcut(setPalette);
@@ -87,34 +106,72 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const press = useCallback((raw: string) => {
-    const login = raw.trim().replace(/^@/, "");
-    setLog((l) => [...l, { kind: "in", text: `commitfm press ${login || "''"}` }]);
-    if (!LOGIN_PATTERN.test(login)) {
-      setLog((l) => [...l, { kind: "err", text: `error: "${login}" is not a valid GitHub username` }]);
-      return;
-    }
-    setLog((l) => [
-      ...l,
-      { kind: "ok", text: `resolving github.com/${login}` },
-      { kind: "ok", text: `cutting ${SEASON} into 53 grooves…` },
-    ]);
-    router.push(`/@${login.toLowerCase()}`);
-  }, [router]);
+  const press = useCallback(
+    (raw: string) => {
+      const login = raw.trim().replace(/^@/, "");
+      setLog((l) => [
+        ...l,
+        { kind: "in", text: `commitfm press ${login || "''"}` },
+      ]);
+      if (!LOGIN_PATTERN.test(login)) {
+        setLog((l) => [
+          ...l,
+          {
+            kind: "err",
+            text: `error: "${login}" is not a valid GitHub username`,
+          },
+        ]);
+        return;
+      }
+      setLog((l) => [
+        ...l,
+        { kind: "ok", text: `resolving github.com/${login}` },
+        { kind: "ok", text: `cutting ${SEASON} into 53 grooves…` },
+      ]);
+      router.push(`/@${login.toLowerCase()}`);
+    },
+    [router],
+  );
 
   const commands: Command[] = useMemo(
     () => [
-      { id: "press", title: "press <username>", hint: "make a record", takesArg: true, run: (arg) => (arg ? press(arg) : input.current?.focus()) },
-      ...EXAMPLES.map((e) => ({ id: `ex-${e.login}`, title: `play @${e.login}`, hint: "example", run: () => router.push(`/@${e.login}`) })),
-      { id: "wall", title: "open the wall", hint: "public records", run: () => router.push("/wall") },
+      {
+        id: "press",
+        title: "press <username>",
+        hint: "make a record",
+        takesArg: true,
+        run: (arg) => (arg ? press(arg) : input.current?.focus()),
+      },
+      ...EXAMPLES.map((e) => ({
+        id: `ex-${e.login}`,
+        title: `play @${e.login}`,
+        hint: "example",
+        run: () => router.push(`/@${e.login}`),
+      })),
+      {
+        id: "wall",
+        title: "open the wall",
+        hint: "public records",
+        run: () => router.push("/wall"),
+      },
       ...(viewer
-        ? [{ id: "mine", title: "play my record", hint: `@${viewer}`, run: () => router.push(`/@${viewer}`) }]
+        ? [
+            {
+              id: "mine",
+              title: "play my record",
+              hint: `@${viewer}`,
+              run: () => router.push(`/@${viewer}`),
+            },
+          ]
         : [
             {
               id: "signin",
               title: "sign in with GitHub",
               hint: "adds private contributions",
-              run: () => document.querySelector<HTMLFormElement>("#signin-slot form")?.requestSubmit(),
+              run: () =>
+                document
+                  .querySelector<HTMLFormElement>("#signin-slot form")
+                  ?.requestSubmit(),
             },
           ]),
       { id: "privacy", title: "open privacy.md", run: () => setTab("privacy") },
@@ -139,35 +196,67 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
       />
 
       <div className="grid flex-1 lg:grid-cols-[14rem_minmax(0,1fr)]">
-        <aside className="hidden border-r border-line bg-panel lg:block" aria-label="Explorer">
-          <p className="px-4 pt-4 pb-2 text-[0.7rem] tracking-wider text-dim">Explorer</p>
+        <aside
+          className="hidden border-r border-line bg-panel lg:block"
+          aria-label="Explorer"
+        >
+          <p className="px-4 pt-4 pb-2 text-[0.7rem] tracking-wider text-dim">
+            Explorer
+          </p>
           <p className="px-4 py-1 text-[0.8rem] text-fg">▾ try/</p>
           <ul>
             {EXAMPLES.map((e) => (
               <li key={e.login}>
-                <a href={`/@${e.login}`} className="block px-8 py-1 text-[0.8rem] text-dim hover:bg-panel-2 hover:text-fg">
+                <a
+                  href={`/@${e.login}`}
+                  className="block px-8 py-1 text-[0.8rem] text-dim hover:bg-panel-2 hover:text-fg"
+                >
                   {e.file}
                 </a>
               </li>
             ))}
           </ul>
           <p className="mt-3 px-4 py-1 text-[0.8rem] text-fg">▾ about/</p>
-          <button type="button" onClick={() => setTab("mix")} className="block w-full cursor-pointer px-8 py-1 text-left text-[0.8rem] text-dim hover:bg-panel-2 hover:text-fg">
+          <button
+            type="button"
+            onClick={() => setTab("mix")}
+            className="block w-full cursor-pointer px-8 py-1 text-left text-[0.8rem] text-dim hover:bg-panel-2 hover:text-fg"
+          >
             mix.ts
           </button>
-          <button type="button" onClick={() => setTab("privacy")} className="block w-full cursor-pointer px-8 py-1 text-left text-[0.8rem] text-dim hover:bg-panel-2 hover:text-fg">
+          <button
+            type="button"
+            onClick={() => setTab("privacy")}
+            className="block w-full cursor-pointer px-8 py-1 text-left text-[0.8rem] text-dim hover:bg-panel-2 hover:text-fg"
+          >
             privacy.md
           </button>
-          <a href="https://github.com/cryskram/commitFM" className="block px-8 py-1 text-[0.8rem] text-dim hover:bg-panel-2 hover:text-fg">
+          <a
+            href="https://github.com/cryskram/commitFM"
+            className="block px-8 py-1 text-[0.8rem] text-dim hover:bg-panel-2 hover:text-fg"
+          >
             source ↗
           </a>
         </aside>
 
         <main className="flex min-w-0 flex-col">
           <div className="flex overflow-x-auto border-b border-line bg-panel">
-            <Tab name="record.vinyl" active={tab === "vinyl"} onClick={() => setTab("vinyl")} dot="#ff5fa2" />
-            <Tab name="mix.ts" active={tab === "mix"} onClick={() => setTab("mix")} />
-            <Tab name="privacy.md" active={tab === "privacy"} onClick={() => setTab("privacy")} />
+            <Tab
+              name="record.vinyl"
+              active={tab === "vinyl"}
+              onClick={() => setTab("vinyl")}
+              dot="#ff5fa2"
+            />
+            <Tab
+              name="mix.ts"
+              active={tab === "mix"}
+              onClick={() => setTab("mix")}
+            />
+            <Tab
+              name="privacy.md"
+              active={tab === "privacy"}
+              onClick={() => setTab("privacy")}
+            />
           </div>
 
           <div className="relative flex-1 bg-bg">
@@ -179,10 +268,97 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
                   pressed to <span className="text-kw">vinyl</span>.
                 </h1>
                 <p className="mt-4 max-w-[46rem] text-[0.95rem] text-dim">
-                  <span className="text-fg">commitFM</span> reads a GitHub year and cuts it into a record: your
-                  contribution graph becomes the drum pattern, your top language picks the genre and your username
-                  writes the melody. Then you can play it, scratch it and share it.
+                  <span className="text-fg">commitFM</span> reads a GitHub year
+                  and cuts it into a record: your contribution graph becomes the
+                  drum pattern, your top language picks the genre and your
+                  username writes the melody. Then you can play it, scratch it
+                  and share it.
                 </p>
+                <form
+                  className="mt-6 flex max-w-[44rem] items-center gap-2 rounded-lg border border-line bg-panel py-1.5 pr-1.5 pl-4 focus-within:border-kw"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    press(value);
+                  }}
+                >
+                  <label htmlFor="term" className="shrink-0">
+                    <span className="text-kw">$ </span>
+                    <span className="hidden text-fg sm:inline">
+                      commitfm press{" "}
+                    </span>
+                    <span className="text-str">@</span>
+                  </label>
+                  <input
+                    id="term"
+                    ref={input}
+                    value={value}
+                    onChange={(e) => setValue(e.target.value)}
+                    placeholder="your-github-username"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    className="field min-w-0 flex-1 py-2 text-[1.05rem] text-str placeholder:italic"
+                    aria-label="GitHub username"
+                    aria-describedby="press-status"
+                  />
+                  <button
+                    type="submit"
+                    className="shrink-0 cursor-pointer rounded-md bg-kw px-4 py-2 text-[0.85rem] font-bold text-bg"
+                  >
+                    ↵ press
+                  </button>
+                </form>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.8rem]">
+                  <span className="text-dim">try</span>
+                  {EXAMPLES.map((e) => (
+                    <a
+                      key={e.login}
+                      href={`/@${e.login}`}
+                      className="rounded border border-line px-2 py-0.5 text-dim hover:border-kw hover:text-fg"
+                    >
+                      @{e.login}
+                    </a>
+                  ))}
+                  <span className="hidden text-dim sm:inline">
+                    or press / anywhere
+                  </span>
+                </div>
+                <p
+                  id="press-status"
+                  role="status"
+                  className="mt-2 min-h-[1.4em] text-[0.8rem]"
+                >
+                  {log.length > 1 &&
+                    (() => {
+                      const l = log[log.length - 1];
+                      return (
+                        <span
+                          className={l.kind === "err" ? "text-err" : "text-str"}
+                        >
+                          {l.kind === "err" ? "✗ " : "✓ "}
+                          {l.text}
+                        </span>
+                      );
+                    })()}
+                </p>
+                {!viewer && (
+                  <p className="text-[0.78rem] text-dim">
+                    <span className="text-num">tip:</span> signed out we only
+                    hear public commits.{" "}
+                    <button
+                      type="button"
+                      className="cursor-pointer text-str hover:underline"
+                      onClick={() =>
+                        document
+                          .querySelector<HTMLFormElement>("#signin-slot form")
+                          ?.requestSubmit()
+                      }
+                    >
+                      sign in (read-only)
+                    </button>{" "}
+                    and private sessions join the mix.
+                  </p>
+                )}
                 <div className="relative mt-2 aspect-[16/10] sm:aspect-auto sm:min-h-[24rem] sm:flex-1">
                   <div className="absolute inset-0">
                     <Vinyl
@@ -209,81 +385,30 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
                   <span className="text-type">##</span> Signed out
                 </p>
                 <p className="text-dim">
-                  We read public GitHub activity only: the same numbers a profile already shows. Most work happens in
-                  private repos, so signed-out records sound thinner.
+                  We read public GitHub activity only: the same numbers a
+                  profile already shows. Most work happens in private repos, so
+                  signed-out records sound thinner.
                 </p>
                 <p>
                   <span className="text-type">##</span> Signed in
                 </p>
                 <p className="text-dim">
-                  We ask for <code className="text-str">read:user</code> and nothing else. Your private contribution
-                  counts join the mix. We never see repo names, never read code, never get write access.
+                  We ask for <code className="text-str">read:user</code> and
+                  nothing else. Your private contribution counts join the mix.
+                  We never see repo names, never read code, never get write
+                  access.
                 </p>
                 <p>
                   <span className="text-type">##</span> Who can listen
                 </p>
                 <p className="text-dim">
-                  Only you, anyone with the link, or the link plus the public wall. You decide, and you can change it
-                  any time.
+                  Only you, anyone with the link, or the link plus the public
+                  wall. You decide, and you can change it any time.
                 </p>
               </article>
             )}
           </div>
-
-          <section aria-label="Terminal" className="border-t border-line bg-panel">
-            <div className="flex h-8 items-center gap-4 border-b border-line px-4 text-[0.72rem] text-dim">
-              <span className="border-b border-kw pb-0.5 text-fg">terminal</span>
-              <span>output</span>
-              <span className="ml-auto hidden sm:inline">press / to focus</span>
-            </div>
-            <div className="max-h-44 overflow-y-auto px-4 py-3 text-[0.85rem]" aria-live="polite">
-              {log.map((l, i) => (
-                <p
-                  key={i}
-                  className={l.kind === "err" ? "text-err" : l.kind === "ok" ? "text-str" : l.kind === "in" ? "text-fg" : "text-dim"}
-                >
-                  {l.kind === "in" ? <span className="text-kw">$ </span> : l.kind === "ok" ? "✓ " : l.kind === "err" ? "✗ " : ""}
-                  {l.text}
-                </p>
-              ))}
-              <form
-                className="flex items-baseline"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  press(value);
-                }}
-              >
-                <label htmlFor="term" className="shrink-0">
-                  <span className="text-kw">$ </span>
-                  <span className="text-fg">commitfm press </span>
-                  <span className="text-str">@</span>
-                </label>
-                <input
-                  id="term"
-                  ref={input}
-                  value={value}
-                  onChange={(e) => setValue(e.target.value)}
-                  placeholder="username"
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  className="field min-w-0 flex-1 text-str caret-[var(--color-str)] placeholder:text-dim placeholder:italic"
-                  aria-label="GitHub username"
-                />
-                <button type="submit" className="ml-2 shrink-0 cursor-pointer rounded bg-kw px-3 py-1 text-[0.75rem] font-bold text-bg">
-                  ↵ press
-                </button>
-              </form>
-            </div>
-            {!viewer && (
-              <p className="border-t border-line px-4 py-2 text-[0.75rem] text-dim">
-                <span className="text-num">hint:</span> signed out we only hear public commits. Sign in (read-only) and
-                your private sessions join the mix.
-              </p>
-            )}
-          </section>
         </main>
-
       </div>
 
       <StatusBar
@@ -302,7 +427,11 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
           </>
         }
       />
-      <CommandPalette open={palette} onClose={() => setPalette(false)} commands={commands} />
+      <CommandPalette
+        open={palette}
+        onClose={() => setPalette(false)}
+        commands={commands}
+      />
     </div>
   );
 }

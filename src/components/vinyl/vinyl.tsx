@@ -12,6 +12,7 @@ type Props = {
   activeStep?: number;
   level?: number;
   onScrub?: (seconds: number) => void;
+  onTap?: () => void;
   secondsPerTurn?: number;
   idle?: boolean;
   ariaLabel: string;
@@ -32,13 +33,14 @@ export function Vinyl({
   activeStep = -1,
   level = 0,
   onScrub,
+  onTap,
   secondsPerTurn = 1.8,
   idle = false,
   ariaLabel,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef({ calendar, accent, label, sublabel, playing, activeBar, activeStep, level });
-  const spin = useRef({ angle: 0, velocity: 0, dragging: false, last: 0, arm: 0 });
+  const spin = useRef({ angle: 0, velocity: 0, dragging: false, last: 0, arm: 0, travel: 0, downAt: 0 });
 
   useEffect(() => {
     live.current = { calendar, accent, label, sublabel, playing, activeBar, activeStep, level };
@@ -253,14 +255,20 @@ export function Vinyl({
   return (
     <canvas
       ref={canvas}
-      role="img"
+      role={onTap ? "button" : "img"}
+      tabIndex={onTap ? 0 : undefined}
       aria-label={ariaLabel}
+      onKeyDown={(e) => {
+        if (onTap && e.key === "Enter") onTap();
+      }}
       className="font-code block h-full w-full cursor-grab touch-none select-none active:cursor-grabbing"
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         spin.current.dragging = true;
         spin.current.last = angleAt(e);
         spin.current.velocity = 0;
+        spin.current.travel = 0;
+        spin.current.downAt = performance.now();
       }}
       onPointerMove={(e) => {
         const st = spin.current;
@@ -271,11 +279,13 @@ export function Vinyl({
         if (delta < -Math.PI) delta += Math.PI * 2;
         st.angle += delta;
         st.last = a;
+        st.travel += Math.abs(delta);
         if (onScrub) onScrub((delta / (Math.PI * 2)) * secondsPerTurn * 4);
       }}
       onPointerUp={(e) => {
         e.currentTarget.releasePointerCapture(e.pointerId);
         spin.current.dragging = false;
+        if (onTap && spin.current.travel < 0.05 && performance.now() - spin.current.downAt < 350) onTap();
       }}
     />
   );

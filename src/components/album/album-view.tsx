@@ -22,6 +22,7 @@ import {
 } from "@/components/ide/files";
 import { usePlayer } from "./use-player";
 import { Sequencer } from "./sequencer";
+import { PressBar } from "@/components/ide/pressbar";
 
 type Payload = {
   stats: AlbumStats;
@@ -187,6 +188,11 @@ function Pending({ login, failure, signIn }: { login: string; failure: Failure |
             />
           </div>
         </div>
+        {!failure && (
+          <div className="px-4 pb-4 sm:px-8">
+            <PressBar label={`pressing @${login}: reading commits, cutting grooves, writing the credits…`} />
+          </div>
+        )}
         <Terminal
           lines={lines}
           onPress={(raw) => {
@@ -396,10 +402,16 @@ function Workbench({
   const body: Record<FileId, ReactNode> = {
     vinyl: (
       <div className="flex h-full flex-col px-4 pt-5 sm:px-8 sm:pt-7">
-        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
           <div className="min-w-0">
             <p className="text-[0.8rem] text-accent">{`// ${meta.genre.label}`}</p>
             <h1 className="wide mt-2 text-[clamp(1.7rem,4.6vw,3.2rem)] [overflow-wrap:anywhere] text-fg">{meta.title}</h1>
+            <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="rounded-full bg-accent px-2.5 py-0.5 text-[0.75rem] font-bold text-bg">
+                {meta.power.tier} {meta.power.score}/100
+              </span>
+              <span className="text-dim">{meta.persona.tagline}</span>
+            </p>
             <p className="mt-2 text-dim">
               <span className="text-fg">{stats.name ?? `@${stats.login}`}</span>
               {stats.name && ` @${stats.login}`}
@@ -411,66 +423,101 @@ function Workbench({
           {data?.visibility === "wall" && <Like login={login} likes={data.likes} liked={data.liked} />}
         </div>
 
-        <div className="relative mt-2 aspect-square sm:aspect-auto sm:min-h-[22rem] sm:flex-1">
-          <div className="absolute inset-0">
-            <Vinyl
-              calendar={stats.calendar}
-              accent={accent}
-              activeStep={player.position.step}
-              label={`@${stats.login}`}
-              sublabel={track ? `${track.side}${track.number} ${track.title}` : `${meta.score.bpm}bpm`}
-              playing={playing}
-              activeBar={activeBar}
-              level={level}
-              onScrub={(delta) => {
-                if (playing) void player.seek(Math.max(0, player.seconds + delta));
-              }}
-              ariaLabel={`${meta.title} by @${stats.login}: ${stats.totals.contributions} contributions drawn as a spinning record, one ring per week`}
-            />
+        <div className="mt-4 grid flex-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <div className="flex min-w-0 flex-col">
+            <div className="relative aspect-square sm:aspect-auto sm:min-h-[22rem] sm:flex-1">
+              <div className="absolute inset-0">
+                <Vinyl
+                  calendar={stats.calendar}
+                  accent={accent}
+                  activeStep={player.position.step}
+                  label={`@${stats.login}`}
+                  sublabel={track ? `${track.side}${track.number} ${track.title}` : playing ? `${meta.score.bpm}bpm` : "tap to play"}
+                  playing={playing}
+                  activeBar={activeBar}
+                  level={level}
+                  onTap={toggle}
+                  onScrub={(delta) => {
+                    if (playing) void player.seek(Math.max(0, player.seconds + delta));
+                  }}
+                  ariaLabel={`${meta.title} by @${stats.login}: ${stats.totals.contributions} contributions drawn as a spinning record, one ring per week. Tap to play.`}
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border-t border-line py-3">
+              {[
+                { label: "Previous track", icon: "⏮", run: () => jump(-1) },
+                { label: playing ? "Pause" : "Play", icon: playing ? "❚❚ pause" : "▶ play", run: toggle, main: true },
+                { label: "Stop", icon: "■", run: player.stop },
+                { label: "Next track", icon: "⏭", run: () => jump(1) },
+              ].map((b) => (
+                <button
+                  key={b.label}
+                  type="button"
+                  aria-label={b.label}
+                  title={b.label}
+                  onClick={b.run}
+                  className={`h-9 cursor-pointer rounded border px-3 text-[0.82rem] ${
+                    b.main ? "min-w-[6.5rem] border-accent bg-accent font-bold text-bg" : "border-line bg-panel-2 text-fg hover:border-accent"
+                  }`}
+                >
+                  {player.state === "loading" && b.main ? "… loading" : b.icon}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => openFile("share")}
+                className="h-9 cursor-pointer rounded border border-accent px-3 text-[0.82rem] text-accent hover:bg-accent hover:text-bg"
+              >
+                ⇪ share card
+              </button>
+              <button
+                type="button"
+                onClick={() => void record()}
+                disabled={rendering}
+                className="h-9 cursor-pointer rounded border border-line bg-panel-2 px-3 text-[0.82rem] text-err hover:border-err disabled:opacity-60"
+              >
+                {rendering ? "● rendering" : "● export wav"}
+              </button>
+              <span className="ml-auto text-num tabular-nums">
+                {formatTime(player.seconds)} / {formatTime(meta.score.duration)}
+              </span>
+            </div>
           </div>
+
+          <aside className="pane flex flex-col self-start overflow-hidden rounded-lg" aria-label="credits.txt">
+            <div className="flex items-center justify-between border-b border-line px-4 py-2 text-[0.75rem] text-dim">
+              <span>credits.txt</span>
+              <button type="button" onClick={() => openFile("credits")} className="cursor-pointer hover:text-fg">
+                open in tab ↗
+              </button>
+            </div>
+            <ol className="py-3 text-[0.8rem] leading-[1.75]">
+              {[
+                <span key="t" className="text-dim">{`# ${meta.persona.name}`}</span>,
+                <span key="g" className="text-dim">{`# ${meta.genre.label}, ${meta.score.keyName}`}</span>,
+                <span key="b"> </span>,
+                ...meta.credits.map((c) => (
+                  <span key={c.role}>
+                    <span className="text-type">{c.role}</span> <span className="text-fg">{c.credit}</span>
+                  </span>
+                )),
+              ].map((line, i) => (
+                <li key={i} className="grid grid-cols-[2.2rem_1fr] pr-4">
+                  <span className="pr-3 text-right text-dim/60 select-none">{i + 1}</span>
+                  <span className="min-w-0">{line}</span>
+                </li>
+              ))}
+            </ol>
+          </aside>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-line py-3">
-          {[
-            { label: "Previous track", icon: "⏮", run: () => jump(-1) },
-            { label: playing ? "Pause" : "Play", icon: playing ? "❚❚ pause" : "▶ play", run: toggle, main: true },
-            { label: "Stop", icon: "■", run: player.stop },
-            { label: "Next track", icon: "⏭", run: () => jump(1) },
-          ].map((b) => (
-            <button
-              key={b.label}
-              type="button"
-              aria-label={b.label}
-              title={b.label}
-              onClick={b.run}
-              className={`h-9 cursor-pointer rounded border px-3 text-[0.82rem] ${
-                b.main ? "min-w-[6.5rem] border-accent bg-accent font-bold text-bg" : "border-line bg-panel-2 text-fg hover:border-accent"
-              }`}
-            >
-              {player.state === "loading" && b.main ? "… loading" : b.icon}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => openFile("share")}
-            className="h-9 cursor-pointer rounded border border-accent px-3 text-[0.82rem] text-accent hover:bg-accent hover:text-bg"
-          >
-            ⇪ share card
-          </button>
-          <button
-            type="button"
-            onClick={() => void record()}
-            disabled={rendering}
-            className="h-9 cursor-pointer rounded border border-line bg-panel-2 px-3 text-[0.82rem] text-err hover:border-err disabled:opacity-60"
-          >
-            {rendering ? "● rendering" : "● export wav"}
-          </button>
-          <span className="ml-auto text-num tabular-nums">
-            {formatTime(player.seconds)} / {formatTime(meta.score.duration)}
-          </span>
-        </div>
-        <div className="max-w-[46rem] pb-5">
-          <Sequencer calendar={stats.calendar} activeBar={activeBar} activeStep={player.position.step} />
+        <div className="mt-2 pb-6">
+          <p className="mb-2 text-[0.75rem] text-dim">{"// the drum pattern. the day being played glows."}</p>
+          <div className="max-w-[52rem]">
+            <Sequencer calendar={stats.calendar} activeBar={activeBar} activeStep={player.position.step} />
+          </div>
         </div>
       </div>
     ),
