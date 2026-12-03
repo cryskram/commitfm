@@ -68,7 +68,7 @@ const MIX = [
   </>,
   <>{"}"}</>,
   <>
-    <K>export default</K> <F>press</F>(mix, {"{"} year: <N>{SEASON}</N> {"}"})
+    <K>export default</K> <F>spin</F>(mix, {"{"} year: <N>{SEASON}</N> {"}"})
   </>,
 ];
 
@@ -111,7 +111,7 @@ export function LandingIDE({
       const login = raw.trim().replace(/^@/, "");
       setLog((l) => [
         ...l,
-        { kind: "in", text: `commitfm press ${login || "''"}` },
+        { kind: "in", text: `commitfm spin ${login || "''"}` },
       ]);
       if (!LOGIN_PATTERN.test(login)) {
         setLog((l) => [
@@ -136,8 +136,8 @@ export function LandingIDE({
   const commands: Command[] = useMemo(
     () => [
       {
-        id: "press",
-        title: "press <username>",
+        id: "spin",
+        title: "spin <username>",
         hint: "make a record",
         takesArg: true,
         run: (arg) => (arg ? press(arg) : input.current?.focus()),
@@ -261,105 +261,109 @@ export function LandingIDE({
 
           <div className="relative flex-1 bg-bg">
             {tab === "vinyl" && (
-              <div className="flex h-full flex-col px-4 pt-6 sm:px-8 sm:pt-8">
-                <h1 className="wide text-[clamp(1.9rem,5.2vw,3.6rem)] text-fg">
-                  Your year in code,
-                  <br />
-                  pressed to <span className="text-kw">vinyl</span>.
-                </h1>
-                <p className="mt-4 max-w-[46rem] text-[0.95rem] text-dim">
-                  <span className="text-fg">commitFM</span> reads a GitHub year
-                  and cuts it into a record: your contribution graph becomes the
-                  drum pattern, your top language picks the genre and your
-                  username writes the melody. Then you can play it, scratch it
-                  and share it.
-                </p>
-                <form
-                  className="mt-6 flex max-w-[44rem] items-center gap-2 rounded-lg border border-line bg-panel py-1.5 pr-1.5 pl-4 focus-within:border-kw"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    press(value);
-                  }}
-                >
-                  <label htmlFor="term" className="shrink-0">
-                    <span className="text-kw">$ </span>
-                    <span className="hidden text-fg sm:inline">
-                      commitfm press{" "}
-                    </span>
-                    <span className="text-str">@</span>
-                  </label>
-                  <input
-                    id="term"
-                    ref={input}
-                    value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                    placeholder="your-github-username"
-                    autoComplete="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    className="field min-w-0 flex-1 py-2 text-[1.05rem] text-str placeholder:italic"
-                    aria-label="GitHub username"
-                    aria-describedby="press-status"
-                  />
-                  <button
-                    type="submit"
-                    className="shrink-0 cursor-pointer rounded-md bg-kw px-4 py-2 text-[0.85rem] font-bold text-bg"
-                  >
-                    ↵ press
-                  </button>
-                </form>
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.8rem]">
-                  <span className="text-dim">try</span>
-                  {EXAMPLES.map((e) => (
-                    <a
-                      key={e.login}
-                      href={`/@${e.login}`}
-                      className="rounded border border-line px-2 py-0.5 text-dim hover:border-kw hover:text-fg"
-                    >
-                      @{e.login}
-                    </a>
-                  ))}
-                  <span className="hidden text-dim sm:inline">
-                    or press / anywhere
-                  </span>
-                </div>
-                <p
-                  id="press-status"
-                  role="status"
-                  className="mt-2 min-h-[1.4em] text-[0.8rem]"
-                >
-                  {log.length > 1 &&
-                    (() => {
-                      const l = log[log.length - 1];
-                      return (
-                        <span
-                          className={l.kind === "err" ? "text-err" : "text-str"}
-                        >
-                          {l.kind === "err" ? "✗ " : "✓ "}
-                          {l.text}
-                        </span>
-                      );
-                    })()}
-                </p>
-                {!viewer && (
-                  <p className="text-[0.78rem] text-dim">
-                    <span className="text-num">tip:</span> signed out we only
-                    hear public commits.{" "}
-                    <button
-                      type="button"
-                      className="cursor-pointer text-str hover:underline"
-                      onClick={() =>
-                        document
-                          .querySelector<HTMLFormElement>("#signin-slot form")
-                          ?.requestSubmit()
-                      }
-                    >
-                      sign in (read-only)
-                    </button>{" "}
-                    and private sessions join the mix.
+              <div className="flex h-full flex-col px-4 pt-6 sm:px-8 sm:pt-8 xl:grid xl:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] xl:items-center xl:gap-12 xl:py-10">
+                <div className="min-w-0">
+                  <h1 className="wide text-[clamp(1.9rem,5.2vw,3.6rem)] text-fg">
+                    Your year in code,
+                    <br />
+                    spinning on <span className="text-kw">vinyl</span>.
+                  </h1>
+                  <p className="mt-4 max-w-[46rem] text-[0.95rem] text-dim">
+                    <span className="text-fg">commitFM</span> reads a GitHub
+                    year and cuts it into a record: your contribution graph
+                    becomes the drum pattern, your top language picks the genre
+                    and your username writes the melody. Then you can play it,
+                    scratch it and share it.
                   </p>
-                )}
-                <div className="relative mt-2 aspect-[16/10] sm:aspect-auto sm:min-h-[24rem] sm:flex-1">
+                  <form
+                    className="mt-6 flex max-w-[44rem] items-center gap-2 rounded-lg border border-line bg-panel py-1.5 pr-1.5 pl-4 focus-within:border-kw"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      press(value);
+                    }}
+                  >
+                    <label htmlFor="term" className="shrink-0">
+                      <span className="text-kw">$ </span>
+                      <span className="hidden text-fg sm:inline">
+                        commitfm spin{" "}
+                      </span>
+                      <span className="text-str">@</span>
+                    </label>
+                    <input
+                      id="term"
+                      ref={input}
+                      value={value}
+                      onChange={(e) => setValue(e.target.value)}
+                      placeholder="your-github-username"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      className="field min-w-0 flex-1 py-2 text-[1.05rem] text-str placeholder:italic"
+                      aria-label="GitHub username"
+                      aria-describedby="press-status"
+                    />
+                    <button
+                      type="submit"
+                      className="shrink-0 cursor-pointer rounded-md bg-kw px-4 py-2 text-[0.85rem] font-bold text-bg"
+                    >
+                      ↵ spin
+                    </button>
+                  </form>
+                  <div className="mt-3 flex flex-wrap items-center gap-2 text-[0.8rem]">
+                    <span className="text-dim">try</span>
+                    {EXAMPLES.map((e) => (
+                      <a
+                        key={e.login}
+                        href={`/@${e.login}`}
+                        className="rounded border border-line px-2 py-0.5 text-dim hover:border-kw hover:text-fg"
+                      >
+                        @{e.login}
+                      </a>
+                    ))}
+                    <span className="hidden text-dim sm:inline">
+                      or hit / anywhere
+                    </span>
+                  </div>
+                  <p
+                    id="press-status"
+                    role="status"
+                    className="mt-2 min-h-[1.4em] text-[0.8rem]"
+                  >
+                    {log.length > 1 &&
+                      (() => {
+                        const l = log[log.length - 1];
+                        return (
+                          <span
+                            className={
+                              l.kind === "err" ? "text-err" : "text-str"
+                            }
+                          >
+                            {l.kind === "err" ? "✗ " : "✓ "}
+                            {l.text}
+                          </span>
+                        );
+                      })()}
+                  </p>
+                  {!viewer && (
+                    <p className="text-[0.78rem] text-dim">
+                      <span className="text-num">tip:</span> signed out we only
+                      hear public commits.{" "}
+                      <button
+                        type="button"
+                        className="cursor-pointer text-str hover:underline"
+                        onClick={() =>
+                          document
+                            .querySelector<HTMLFormElement>("#signin-slot form")
+                            ?.requestSubmit()
+                        }
+                      >
+                        sign in (read-only)
+                      </button>{" "}
+                      and private sessions join the mix.
+                    </p>
+                  )}
+                </div>
+                <div className="relative mt-2 aspect-[16/10] sm:aspect-auto sm:min-h-[24rem] sm:flex-1 xl:mt-0 xl:h-full xl:min-h-[34rem]">
                   <div className="absolute inset-0">
                     <Vinyl
                       calendar={DEMO}
