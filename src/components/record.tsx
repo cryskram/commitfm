@@ -11,6 +11,7 @@ type Props = {
   className?: string;
   title?: string;
   hole?: number;
+  reveal?: boolean;
 };
 
 const SIZE = 1000;
@@ -41,7 +42,7 @@ export function grooves(calendar: number[], hole = 0.19) {
   return { paths: out, gap, weeks };
 }
 
-export function Record({ calendar, spot, activeBar = null, spinning = true, rpm, label, labelColor, className, title, hole = 0.19 }: Props) {
+export function Record({ calendar, spot, activeBar = null, spinning = true, rpm, label, labelColor, className, title, hole = 0.19, reveal = false }: Props) {
   const { paths, gap, weeks } = grooves(calendar, hole);
   const style = {
     "--rpm": rpm ?? "16s",
@@ -71,6 +72,8 @@ export function Record({ calendar, spot, activeBar = null, spinning = true, rpm,
               stroke={p.level === 0 ? "#262626" : spot}
               strokeOpacity={p.level === 0 ? 1 : 0.2 + p.level * 0.8}
               strokeLinecap="butt"
+              className={reveal ? "groove-in" : undefined}
+              style={reveal ? { animationDelay: `${p.week * 22}ms` } : undefined}
             />
           ))}
         </g>

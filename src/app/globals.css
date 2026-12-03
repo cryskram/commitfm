@@ -106,8 +106,19 @@ body::before {
   }
 }
 
+.groove-in {
+  animation: groove-in 420ms ease-out both;
+}
+
+@keyframes groove-in {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .spin {
+  .spin,
+  .groove-in {
     animation: none;
   }
 }
