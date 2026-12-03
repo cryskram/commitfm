@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import GitHub from "next-auth/providers/github";
 import { getToken } from "next-auth/jwt";
+import { connection } from "next/server";
 
 declare module "next-auth" {
   interface Session {
@@ -25,6 +26,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
 });
+
+export async function currentSession() {
+  await connection();
+  return auth();
+}
 
 export async function viewer(req: Request) {
   const token = await getToken({
