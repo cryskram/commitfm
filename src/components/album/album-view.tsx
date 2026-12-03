@@ -411,7 +411,7 @@ function Workbench({
           {data?.visibility === "wall" && <Like login={login} likes={data.likes} liked={data.liked} />}
         </div>
 
-        <div className="relative mt-2 aspect-[16/10] sm:aspect-auto sm:min-h-[22rem] sm:flex-1">
+        <div className="relative mt-2 aspect-square sm:aspect-auto sm:min-h-[22rem] sm:flex-1">
           <div className="absolute inset-0">
             <Vinyl
               calendar={stats.calendar}
@@ -557,7 +557,7 @@ function Workbench({
                 ))}
             </div>
           </div>
-          <div className="relative flex-1 overflow-y-auto bg-bg lg:min-h-[32rem]">{body[tab]}</div>
+          <div className="relative overflow-y-auto bg-bg lg:min-h-[32rem] lg:flex-1">{body[tab]}</div>
           <Terminal
             lines={lines}
             onPress={pressOther}
