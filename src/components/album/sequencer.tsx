@@ -1,6 +1,6 @@
 import { memo } from "react";
 
-type Props = { calendar: number[]; activeBar: number };
+type Props = { calendar: number[]; activeBar: number; activeStep: number };
 
 const Cells = memo(function Cells({ calendar }: { calendar: number[] }) {
   const weeks = Math.floor(calendar.length / 7);
@@ -32,7 +32,7 @@ const Cells = memo(function Cells({ calendar }: { calendar: number[] }) {
   );
 });
 
-export function Sequencer({ calendar, activeBar }: Props) {
+export function Sequencer({ calendar, activeBar, activeStep }: Props) {
   const weeks = Math.floor(calendar.length / 7);
   return (
     <div className="relative" aria-label="Contribution graph used as the drum pattern" role="img">
@@ -42,9 +42,16 @@ export function Sequencer({ calendar, activeBar }: Props) {
       {activeBar >= 0 && (
         <div
           aria-hidden
-          className="pointer-events-none absolute -inset-y-1 rounded-sm outline-2 outline-fg"
-          style={{ left: `calc(${(activeBar / weeks) * 100}% - 1px)`, width: `calc(${100 / weeks}% + 0px)` }}
-        />
+          className="pointer-events-none absolute inset-y-0 bg-fg/[0.06]"
+          style={{ left: `${(activeBar / weeks) * 100}%`, width: `${100 / weeks}%` }}
+        >
+          {activeStep >= 0 && activeStep < 7 && (
+            <span
+              className="absolute inset-x-0 block rounded-[2px] bg-white shadow-[0_0_10px_2px_var(--accent)]"
+              style={{ top: `${(activeStep / 7) * 100}%`, height: `calc(${100 / 7}% - 2px)` }}
+            />
+          )}
+        </div>
       )}
     </div>
   );

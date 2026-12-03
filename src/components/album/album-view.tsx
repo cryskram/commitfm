@@ -7,7 +7,7 @@ import { formatTime, liner, type Track } from "@/lib/liner";
 import { ACCENTS } from "@/lib/palette";
 import { LOGIN_PATTERN, SEASON } from "@/lib/season";
 import { barLine } from "@/lib/mixlog";
-import { AsciiVinyl } from "@/components/ide/ascii-vinyl";
+import { Vinyl } from "@/components/vinyl/vinyl";
 import { StatusBar, Tab, TitleBar } from "@/components/ide/chrome";
 import { CommandPalette, usePaletteShortcut, type Command } from "@/components/ide/palette";
 import {
@@ -174,10 +174,9 @@ function Pending({ login, failure, signIn }: { login: string; failure: Failure |
       <main className="flex flex-1 flex-col">
         <div className="scanline relative min-h-[22rem] flex-1 bg-bg">
           <div className="absolute inset-0 px-4 py-6">
-            <AsciiVinyl
+            <Vinyl
               calendar={BLANK}
               accent={failure ? "#ff7a7a" : "#ff5fa2"}
-              vocabulary="loading pressing cutting grooves "
               label={`@${login}`}
               sublabel={failure ? "error" : "pressing…"}
               playing={!failure}
@@ -390,18 +389,6 @@ function Workbench({
     [playing, toggle, jump, files, openFile, record, pressOther, router],
   );
 
-  const vocabulary = useMemo(
-    () =>
-      [
-        ...stats.sample.topWords.map(([w]) => w),
-        ...stats.repos.filter((r) => !r.isPrivate).map((r) => r.name),
-        ...stats.languages.map((l) => l.name.toLowerCase()),
-        stats.login,
-        "feat fix merge",
-      ].join(" ") + " ",
-    [stats],
-  );
-
   const body: Record<FileId, ReactNode> = {
     vinyl: (
       <div className="flex h-full flex-col px-4 pt-5 sm:px-8 sm:pt-7">
@@ -422,10 +409,10 @@ function Workbench({
 
         <div className="relative mt-2 aspect-[16/10] sm:aspect-auto sm:min-h-[22rem] sm:flex-1">
           <div className="absolute inset-0">
-            <AsciiVinyl
+            <Vinyl
               calendar={stats.calendar}
               accent={accent}
-              vocabulary={vocabulary}
+              activeStep={player.position.step}
               label={`@${stats.login}`}
               sublabel={track ? `${track.side}${track.number} ${track.title}` : `${meta.score.bpm}bpm`}
               playing={playing}
@@ -472,7 +459,7 @@ function Workbench({
           </span>
         </div>
         <div className="pb-5">
-          <Sequencer calendar={stats.calendar} activeBar={activeBar} />
+          <Sequencer calendar={stats.calendar} activeBar={activeBar} activeStep={player.position.step} />
         </div>
       </div>
     ),

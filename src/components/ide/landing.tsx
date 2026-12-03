@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LOGIN_PATTERN, SEASON } from "@/lib/season";
 import { rng } from "@/lib/sound/score";
-import { AsciiVinyl } from "./ascii-vinyl";
+import { Vinyl } from "@/components/vinyl/vinyl";
 import { StatusBar, Tab, TitleBar } from "./chrome";
 import { CommandPalette, usePaletteShortcut, type Command } from "./palette";
 import { C, Code, F, K, N, S } from "./syntax";
@@ -185,13 +185,13 @@ export function LandingIDE({ viewer, signIn }: { viewer: string | null | undefin
                 </p>
                 <div className="relative mt-2 aspect-[16/10] sm:aspect-auto sm:min-h-[24rem] sm:flex-1">
                   <div className="absolute inset-0">
-                    <AsciiVinyl
+                    <Vinyl
                       calendar={DEMO}
                       accent="#ff5fa2"
-                      vocabulary="feat fix chore merge refactor wip docs bump release hotfix revert test init "
+                      idle
                       label="@you"
                       sublabel={`${SEASON}.mix`}
-                      ariaLabel="A spinning record drawn in text characters. Each ring is a week of commits."
+                      ariaLabel="A spinning record. Each groove ring is a week of commits, each arc a day."
                     />
                   </div>
                 </div>
