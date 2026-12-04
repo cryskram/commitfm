@@ -62,7 +62,8 @@ Everything is deterministic: no randomness, no AI audio model, and no audio rend
 
 - Only the record page (`POST /api/album/:login`) ever calls GitHub. Cards, the profile header and link previews render records that already exist and fall back to a placeholder, so guessing usernames in image URLs costs nothing.
 - New signed-out records are limited per IP (12 an hour) and by a global hourly budget. Signed-in owners use their own token.
-- Records are cached for six hours (Redis and MongoDB, or in memory when neither is configured), and rendered cards are cached too.
+- Records live in MongoDB (Redis only stores them when MongoDB is not configured, memory when neither is). Public reads go through Next's cache, tagged per record and revalidated when a record, its visibility or its likes change, so a page view, card, header or link preview usually touches no database at all. Records refresh from GitHub every six hours.
+- Redis is used only for rate limits, the in-progress lock and likes. Plays are counted in MongoDB with an in-memory limit.
 - State-changing requests are rejected unless they come from commitFM itself.
 - All limits fall back to an in-memory window when Redis is not configured.
 
@@ -91,7 +92,7 @@ The only variable you need locally is `GITHUB_TOKENS`. Without MongoDB and Redis
 
 ### Health check
 
-`GET /api/health?key=<HEALTH_KEY>` pings MongoDB and Redis and returns their latency. Point an uptime monitor at it. Requests without the key get a 401.
+`GET /api/health?key=<HEALTH_KEY>` pings MongoDB and returns its latency. Add `&deep=1` to ping Redis too (it costs a Redis command, so leave it off for uptime monitors). Point an uptime monitor at it. Requests without the key get a 401.
 
 ## API
 
