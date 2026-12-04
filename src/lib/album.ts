@@ -113,7 +113,7 @@ export function statsForViewer(record: AlbumRecord, viewerLogin: string | null):
 }
 
 function isFresh(stats: AlbumStats | null) {
-  return Boolean(stats && stats.periods && Date.now() - Date.parse(stats.generatedAt) < FRESH_MS);
+  return Boolean(stats && stats.periods && "weekday" in stats.periods[0] && Date.now() - Date.parse(stats.generatedAt) < FRESH_MS);
 }
 
 export async function pressAlbum(opts: {

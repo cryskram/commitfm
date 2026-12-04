@@ -15,7 +15,8 @@ export type Track = {
   contributions: number;
   unreleased: boolean;
   feat: string | null;
-  fromCommit: boolean;
+  note: string;
+  level: number;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -41,6 +42,48 @@ function hourLabel(h: number) {
   return `${String(h).padStart(2, "0")}:00`;
 }
 
+
+const FULL_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+type Period = NonNullable<AlbumStats["periods"]>[number];
+
+function songTitles(p: Period, i: number, ratio: number, stats: AlbumStats) {
+  const m1 = FULL_MONTHS[i * 2];
+  const m2 = FULL_MONTHS[i * 2 + 1];
+  const repo = p.repo;
+  const lang = stats.repos.find((r) => r.name === repo)?.language ?? stats.languages[0]?.name ?? "Code";
+  const day = p.weekday !== null ? WEEKDAYS[p.weekday] : null;
+  const hour = p.hour;
+  const hh = hour !== null ? hourLabel(hour) : null;
+  const night = hour !== null && (hour >= 22 || hour < 5);
+  const dawn = hour !== null && hour >= 5 && hour < 9;
+  const evening = hour !== null && hour >= 17 && hour < 22;
+  const keep = (list: (string | false | null)[]) => list.filter((t): t is string => Boolean(t));
+
+  const groups: string[][] = [];
+  if (ratio >= 0.85) groups.push(keep([`${m2} Rush (Extended Mix)`, `The ${m1} Drop`, repo && `${repo} (Extended Mix)`, "Main Branch Energy"]));
+  if (ratio < 0.15) groups.push(keep([`Silence in ${m1}`, `${m1} on Mute`, "Interlude", "Away Message", "Do Not Disturb"]));
+  if (p.fixShare >= 0.3) groups.push(keep(["Merge Conflict Blues", "Hotfix Lullaby", repo && `${repo} Needs a Hug`, "Works on My Machine"]));
+  if (p.weekendShare >= 0.4) groups.push(keep([`Saturday ${lang} Sessions`, repo && `Weekend at ${repo}`, "Sunday Scaries, Shipped"]));
+  if (night) groups.push(keep([hh && day && `${hh} on a ${day}`, `Midnight ${lang}`, `Night Shift in ${m1}`, repo && `${repo} After Dark`]));
+  if (dawn) groups.push(keep([`Sunrise ${lang}`, repo && `Coffee Before ${repo}`, `${m1} at Dawn`]));
+  if (evening) groups.push(keep([day && `${day} Evening ${lang}`, `After Hours in ${m1}`, repo && `Sunset Over ${repo}`]));
+  groups.push(
+    keep([repo && `Ballad of ${repo}`, `${lang} Love Letter`, p.commits >= 5 && `${p.commits} Commits Later`, day && `${day}s in ${repo ?? m1}`, `Notes from ${m1}`]),
+  );
+  return groups;
+}
+
+function trackNote(p: Period | undefined, months: string, unreleased: boolean, contributions: number) {
+  if (unreleased) return `${months}, not recorded yet`;
+  if (!p || p.commits === 0) return contributions > 0 ? `${months}, ${contributions.toLocaleString("en-US")} contributions` : `${months}, nothing on record`;
+  const parts = [months];
+  if (p.repo) parts.push(`mostly ${p.repo}`);
+  if (p.hour !== null && p.weekday !== null) parts.push(`peaks ${hourLabel(p.hour)} on ${WEEKDAYS[p.weekday]}s`);
+  return parts.join(", ");
+}
+
 export function tracklist(stats: AlbumStats, score: Score): Track[] {
   const r = rng(score.seed ^ 0x9e3779b9);
   const start = Date.parse(`${stats.calendarStart}T00:00:00Z`);
@@ -62,24 +105,38 @@ export function tracklist(stats: AlbumStats, score: Score): Track[] {
   return groups.map((g, i) => {
     const ratio = g.contributions / max;
     const bucket = g.unreleased ? "unreleased" : ratio >= 0.85 ? "peak" : ratio >= 0.5 ? "busy" : ratio >= 0.15 ? "steady" : "quiet";
-    const period = g.unreleased ? null : stats.periods?.[i];
-    let title = pick(TITLES[bucket], r);
-    for (let tries = 0; used.has(title) && tries < 8; tries++) title = pick(TITLES[bucket], r);
+    const period = stats.periods?.[i];
+    const detailed = Boolean(period && "weekday" in period);
+    let title: string | null = null;
+    if (!g.unreleased && detailed && period) {
+      for (const group of songTitles(period, i, ratio, stats)) {
+        const options = group.filter((t) => !used.has(t));
+        if (options.length) {
+          title = options[Math.floor(r() * options.length)];
+          break;
+        }
+      }
+    }
+    if (!title) {
+      title = pick(TITLES[bucket], r);
+      for (let tries = 0; used.has(title) && tries < 8; tries++) title = pick(TITLES[bucket], r);
+    }
     used.add(title);
-    if (period?.title) title = period.title;
+    const months = `${MONTHS[i * 2]}–${MONTHS[i * 2 + 1]}`;
     return {
       side: i < 3 ? "A" : "B",
       number: (i % 3) + 1,
       title,
-      months: `${MONTHS[i * 2]}–${MONTHS[i * 2 + 1]}`,
+      months,
       startBar: g.startBar,
       endBar: g.endBar,
       start: g.startBar * score.barSeconds,
       length: (g.endBar - g.startBar) * score.barSeconds,
       contributions: g.contributions,
       unreleased: g.unreleased,
-      feat: period?.repo ?? null,
-      fromCommit: Boolean(period?.title),
+      feat: g.unreleased ? null : (period?.repo ?? null),
+      note: trackNote(detailed ? period : undefined, months, g.unreleased, g.contributions),
+      level: g.unreleased ? 0 : ratio,
     };
   });
 }
