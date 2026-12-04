@@ -1,3 +1,4 @@
+import { cacheLife, cacheTag, revalidateTag } from "next/cache";
 import { albums, hasDatabase } from "./db";
 import { redis, allow } from "./redis";
 import { fetchGitHubYear, GitHubError } from "./github";
@@ -31,62 +32,80 @@ function remember(login: string, record: AlbumRecord) {
 }
 
 export async function loadRecord(login: string): Promise<AlbumRecord | null> {
-  const r = redis();
   const hit = memory.get(login);
   const fallback = hit && hit.until > Date.now() ? hit.record : null;
-  if (!r && !hasDatabase()) return fallback;
-  if (r) {
+  if (hasDatabase()) {
     try {
-      const cached = await r.get<AlbumRecord>(cacheKey(login));
-      if (cached) return cached;
+      const doc = await (await albums()).findOne({ login, year: SEASON }, { projection: { _id: 0 } });
+      return doc ?? fallback;
     } catch (err) {
-      console.error("redis read failed", err);
+      console.error("mongo read failed, serving from memory", err);
+      return fallback;
     }
   }
-  if (!hasDatabase()) return fallback;
+  const r = redis();
+  if (!r) return fallback;
   try {
-    const doc = await (await albums()).findOne({ login, year: SEASON }, { projection: { _id: 0 } });
-    if (doc && r) await r.set(cacheKey(login), doc, { ex: CACHE_TTL }).catch(() => null);
-    return doc ?? fallback;
+    return (await r.get<AlbumRecord>(cacheKey(login))) ?? fallback;
   } catch (err) {
-    console.error("mongo read failed, serving from memory", err);
+    console.error("redis read failed", err);
     return fallback;
   }
 }
 
+export async function publicRecord(login: string): Promise<AlbumRecord | null> {
+  "use cache";
+  cacheTag(recordTag(login));
+  cacheLife({ stale: 60, revalidate: 600, expire: 3600 });
+  return loadRecord(login);
+}
+
+export const recordTag = (login: string) => `record:${SEASON}:${login}`;
+
+function invalidate(tags: string[], immediate = false) {
+  for (const tag of tags) {
+    try {
+      revalidateTag(tag, immediate ? { expire: 0 } : "max");
+    } catch {
+      continue;
+    }
+  }
+}
+
 async function saveRecord(login: string, patch: Partial<AlbumRecord>) {
-  const r = redis();
   const keepLocally = () => {
     const prev = memory.get(login)?.record ?? emptyRecord(login);
     remember(login, { ...prev, ...patch, updatedAt: new Date() });
   };
-  if (!r && !hasDatabase()) return keepLocally();
+  const r = redis();
   try {
-    if (!hasDatabase()) {
-      const prev = (await r!.get<AlbumRecord>(cacheKey(login))) ?? emptyRecord(login);
-      await r!.set(cacheKey(login), { ...prev, ...patch, updatedAt: new Date() }, { ex: CACHE_TTL });
-      memory.delete(login);
-      return;
-    }
-    const col = await albums();
-    await col.updateOne(
-      { login, year: SEASON },
-      {
-        $set: { ...patch, updatedAt: new Date() },
-        $setOnInsert: {
-          ...Object.fromEntries(
-            Object.entries(emptyRecord(login)).filter(([k]) => !(k in patch) && k !== "updatedAt" && k !== "login" && k !== "year"),
-          ),
+    if (hasDatabase()) {
+      await (await albums()).updateOne(
+        { login, year: SEASON },
+        {
+          $set: { ...patch, updatedAt: new Date() },
+          $setOnInsert: {
+            ...Object.fromEntries(
+              Object.entries(emptyRecord(login)).filter(([k]) => !(k in patch) && k !== "updatedAt" && k !== "login" && k !== "year"),
+            ),
+          },
         },
-      },
-      { upsert: true },
-    );
-    memory.delete(login);
-    if (r) await r.del(cacheKey(login)).catch(() => null);
+        { upsert: true },
+      );
+      memory.delete(login);
+    } else if (r) {
+      const prev = (await r.get<AlbumRecord>(cacheKey(login))) ?? emptyRecord(login);
+      await r.set(cacheKey(login), { ...prev, ...patch, updatedAt: new Date() }, { ex: CACHE_TTL });
+      memory.delete(login);
+    } else {
+      keepLocally();
+    }
   } catch (err) {
     console.error("record store failed, keeping it in memory", err);
     keepLocally();
   }
+  invalidate([recordTag(login)], "visibility" in patch);
+  if ("visibility" in patch || "summary" in patch) invalidate(["wall"], "visibility" in patch);
 }
 
 function emptyRecord(login: string): AlbumRecord {
@@ -112,7 +131,7 @@ export function statsForViewer(record: AlbumRecord, viewerLogin: string | null):
   return record.publicStats;
 }
 
-function isFresh(stats: AlbumStats | null) {
+export function isFresh(stats: AlbumStats | null) {
   return Boolean(stats && stats.periods && "weekday" in stats.periods[0] && Date.now() - Date.parse(stats.generatedAt) < FRESH_MS);
 }
 
@@ -193,43 +212,61 @@ export async function setVisibility(login: string, visibility: Visibility) {
   await saveRecord(login, { visibility });
 }
 
+const localLikes = (globalThis as unknown as { _likes?: Map<string, Set<string>> })._likes ?? new Map<string, Set<string>>();
+(globalThis as unknown as { _likes?: typeof localLikes })._likes = localLikes;
+
 export async function toggleLike(login: string, liker: string) {
   const r = redis();
-  if (!r) throw new Error("Likes need Redis");
   const key = `likes:${SEASON}:${login}`;
-  const added = await r.sadd(key, liker);
-  if (!added) await r.srem(key, liker);
-  const likes = await r.scard(key);
-  if (hasDatabase()) {
-    await (await albums()).updateOne({ login, year: SEASON }, { $set: { likes } });
+  let liked: boolean;
+  let likes: number;
+  if (r) {
+    liked = Boolean(await r.sadd(key, liker));
+    if (!liked) await r.srem(key, liker);
+    likes = await r.scard(key);
+  } else {
+    const set = localLikes.get(key) ?? new Set<string>();
+    liked = !set.has(liker);
+    if (liked) set.add(liker);
+    else set.delete(liker);
+    localLikes.set(key, set);
+    likes = set.size;
   }
-  await r.del(cacheKey(login));
-  return { liked: Boolean(added), likes };
+  await saveRecord(login, { likes });
+  return { liked, likes };
 }
 
 export async function hasLiked(login: string, liker: string) {
   const r = redis();
-  if (!r) return false;
-  return Boolean(await r.sismember(`likes:${SEASON}:${login}`, liker));
+  const key = `likes:${SEASON}:${login}`;
+  if (!r) return localLikes.get(key)?.has(liker) ?? false;
+  return Boolean(await r.sismember(key, liker));
 }
 
 export async function countPlay(login: string) {
+  if (!hasDatabase()) return;
   try {
-    const r = redis();
-    if (r) await r.incr(`plays:${SEASON}:${login}`);
-    if (hasDatabase()) await (await albums()).updateOne({ login, year: SEASON }, { $inc: { plays: 1 } });
+    await (await albums()).updateOne({ login, year: SEASON }, { $inc: { plays: 1 } });
   } catch (err) {
     console.error("play count failed", err);
   }
 }
 
 export async function wall(opts: { genre?: string; limit?: number }) {
+  "use cache";
+  cacheTag("wall");
+  cacheLife({ stale: 60, revalidate: 120, expire: 3600 });
   if (!hasDatabase()) return [];
   const filter: Record<string, unknown> = { year: SEASON, visibility: "wall" };
   if (opts.genre) filter.genre = opts.genre;
-  return (await albums())
-    .find(filter, { projection: { _id: 0, login: 1, likes: 1, plays: 1, genre: 1, summary: 1 } })
-    .sort({ likes: -1, plays: -1 })
-    .limit(opts.limit ?? 60)
-    .toArray();
+  try {
+    return await (await albums())
+      .find(filter, { projection: { _id: 0, login: 1, likes: 1, plays: 1, genre: 1, summary: 1 } })
+      .sort({ likes: -1, plays: -1 })
+      .limit(opts.limit ?? 60)
+      .toArray();
+  } catch (err) {
+    console.error("wall read failed", err);
+    return [];
+  }
 }
