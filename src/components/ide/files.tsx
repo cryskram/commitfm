@@ -74,8 +74,7 @@ export function TracklistFile({
                       >
                         {t.title}
                       </span>
-                      {t.feat && <span className="text-type"> feat. {t.feat}</span>}
-                      <span className="block text-dim">{t.note}</span>
+                                            <span className="block text-dim">{t.note}</span>
                     </span>
                     <span className="text-num tabular-nums">
                       {t.unreleased ? "--:--" : formatTime(t.length)}
@@ -111,7 +110,7 @@ export function LanguagesFile({ stats }: { stats: AlbumStats }) {
             <N>{(l.share * 100).toFixed(1)}</N>
             {i < stats.languages.length - 1 ? "," : ""}
           </span>
-          <span className="truncate text-accent">
+          <span className="overflow-hidden text-clip whitespace-nowrap text-accent">
             {bar(l.share / (stats.languages[0]?.share || 1))}
           </span>
         </p>
@@ -157,7 +156,7 @@ export function HoursFile({
             className={`grid grid-cols-[3.5rem_1fr_3rem] gap-x-3 ${h === peak ? "text-accent" : ""}`}
           >
             <span className={h === peak ? "" : "text-dim"}>{hh(h)}</span>
-            <span className="truncate">{bar(v / max, 32)}</span>
+            <span className="overflow-hidden text-clip whitespace-nowrap">{bar(v / max, 32)}</span>
             <span className="text-right tabular-nums">{v}</span>
           </p>
         ))}
@@ -399,7 +398,7 @@ export function ShareFile({
     <div className="p-4 text-[0.88rem] leading-[1.75] sm:p-8">
       <p className="text-kw">#!/usr/bin/env share</p>
       <div className="mt-4 grid gap-8 xl:grid-cols-[22rem_minmax(0,1fr)] 2xl:grid-cols-[24rem_minmax(0,1fr)_minmax(0,1fr)] 2xl:gap-12">
-        <div>
+        <div className="mx-auto w-full max-w-[20rem] xl:max-w-none">
           <div className="flex gap-2 text-[0.8rem]">
             {(["story", "wide"] as const).map((f) => (
               <button

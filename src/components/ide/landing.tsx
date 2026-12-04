@@ -240,7 +240,7 @@ export function LandingIDE({
         </aside>
 
         <main className="flex min-w-0 flex-col">
-          <div className="flex overflow-x-auto border-b border-line bg-panel">
+          <div className="flex overflow-x-auto border-b border-line bg-panel [scrollbar-width:none]">
             <Tab
               name="record.vinyl"
               active={tab === "vinyl"}
@@ -294,7 +294,7 @@ export function LandingIDE({
                       ref={input}
                       value={value}
                       onChange={(e) => setValue(e.target.value)}
-                      placeholder="your-github-username"
+                      placeholder="github-username"
                       autoComplete="off"
                       autoCapitalize="none"
                       spellCheck={false}
@@ -363,7 +363,7 @@ export function LandingIDE({
                     </p>
                   )}
                 </div>
-                <div className="relative mt-2 aspect-[16/10] sm:aspect-auto sm:min-h-[24rem] sm:flex-1 xl:mt-0 xl:h-full xl:min-h-[34rem]">
+                <div className="relative mt-2 aspect-[5/4] sm:aspect-auto sm:min-h-[24rem] sm:flex-1 xl:mt-0 xl:h-full xl:min-h-[34rem]">
                   <div className="absolute inset-0">
                     <Vinyl
                       calendar={DEMO}

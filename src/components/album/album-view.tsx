@@ -452,7 +452,7 @@ function Workbench({
 
         <div className="mt-4 grid flex-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
           <div className="flex min-w-0 flex-col">
-            <div className="relative aspect-square sm:aspect-auto sm:min-h-[22rem] sm:flex-1">
+            <div className="relative aspect-[5/4] sm:aspect-auto sm:min-h-[22rem] sm:flex-1">
               <div className="absolute inset-0">
                 <Vinyl
                   calendar={stats.calendar}
@@ -610,18 +610,28 @@ function Workbench({
         </aside>
 
         <main className="flex min-w-0 flex-col">
-          <div className="flex overflow-x-auto border-b border-line bg-panel">
+          <div className="hidden overflow-x-auto border-b border-line bg-panel [scrollbar-width:none] lg:flex">
             {open.map((id) => {
               const f = FILES.find((x) => x.id === id)!;
               return <Tab key={id} name={f.name} active={tab === id} onClick={() => setTab(id)} dot={id === "vinyl" ? accent : undefined} />;
             })}
-            <div className="flex lg:hidden">
-              {files
-                .filter((f) => !open.includes(f.id))
-                .map((f) => (
-                  <Tab key={f.id} name={f.name} active={false} onClick={() => openFile(f.id)} />
-                ))}
-            </div>
+          </div>
+          <div className="flex items-center gap-3 border-b border-line bg-panel px-4 py-2 lg:hidden">
+            <label htmlFor="file-switch" className="text-[0.75rem] text-dim">
+              file
+            </label>
+            <select
+              id="file-switch"
+              value={tab}
+              onChange={(e) => openFile(e.target.value as FileId)}
+              className="h-10 min-w-0 flex-1 rounded border border-line bg-bg px-2 text-[0.85rem] text-fg"
+            >
+              {files.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="relative overflow-y-auto bg-bg lg:min-h-[32rem] lg:flex-1">{body[tab]}</div>
           <Terminal

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export function TitleBar({ path, onPalette, right }: { path: string; onPalette?: () => void; right?: ReactNode }) {
   return (
-    <header className="flex h-11 items-center gap-3 border-b border-line bg-panel px-3 text-[0.8rem] sm:px-4">
+    <header className="flex h-12 items-center gap-3 border-b border-line bg-panel px-3 text-[0.8rem] sm:h-11 sm:px-4">
       <span className="flex gap-1.5" aria-hidden>
         <span className="size-3 rounded-full bg-[#ff5f57]" />
         <span className="size-3 rounded-full bg-[#febc2e]" />
@@ -13,14 +13,15 @@ export function TitleBar({ path, onPalette, right }: { path: string; onPalette?:
         commit<span className="text-kw">FM</span>
       </Link>
       <span className="hidden truncate text-dim md:inline">— {path}</span>
-      <span className="ml-auto flex items-center gap-3 sm:gap-4">
+      <span className="ml-auto flex shrink-0 items-center gap-3 sm:gap-4">
         {onPalette && (
           <button
             type="button"
             onClick={onPalette}
-            className="hidden cursor-pointer items-center gap-2 rounded border border-line bg-bg px-2.5 py-1 text-dim hover:text-fg sm:flex"
+            aria-label="Open commands"
+            className="flex h-8 cursor-pointer items-center gap-2 rounded border border-line bg-bg px-2.5 text-dim hover:text-fg"
           >
-            Search commands <kbd className="text-[0.7rem]">⌘K</kbd>
+            <span className="hidden sm:inline">Search commands</span> <kbd className="text-[0.75rem]">⌘K</kbd>
           </button>
         )}
         <Link href="/wall" className="text-dim hover:text-fg">
