@@ -5,13 +5,14 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInButton } from "@/components/masthead";
 import { AlbumView } from "@/components/album/album-view";
-import { loadRecord, statsForViewer } from "@/lib/album";
+import { hasLiked, isFresh, publicRecord, statsForViewer } from "@/lib/album";
+import type { Payload } from "@/components/album/album-view";
 import { liner } from "@/lib/liner";
 import { normalizeLogin, SEASON } from "@/lib/season";
 
 async function publicStats(login: string) {
   await connection();
-  const record = await loadRecord(login).catch(() => null);
+  const record = await publicRecord(login).catch(() => null);
   return record ? statsForViewer(record, null) : null;
 }
 
@@ -60,12 +61,29 @@ async function Loader({
 }) {
   const login = normalizeLogin((await params).login);
   if (!login) notFound();
-  const [initial, session] = await Promise.all([publicStats(login), currentSession()]);
+  await connection();
+  const [record, session] = await Promise.all([publicRecord(login).catch(() => null), currentSession()]);
+  const viewer = session?.login ?? null;
+  const stats = record ? statsForViewer(record, viewer) : null;
+  const ownerNeedsOwnCopy = viewer === login && !record?.ownerStats;
+  const initialData: Payload | null =
+    record && stats && isFresh(stats) && !ownerNeedsOwnCopy
+      ? {
+          stats,
+          visibility: record.visibility,
+          likes: record.likes,
+          plays: record.plays,
+          isOwner: viewer === login,
+          viewerLogin: viewer,
+          liked: record.visibility === "wall" && viewer ? await hasLiked(login, viewer).catch(() => false) : false,
+        }
+      : null;
   return (
     <AlbumView
       login={login}
-      initial={initial}
-      viewer={session?.login ?? null}
+      initial={stats}
+      initialData={initialData}
+      viewer={viewer}
       signIn={
         <SignInButton
           redirectTo={`/@${login}`}

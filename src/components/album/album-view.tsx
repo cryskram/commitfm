@@ -24,7 +24,7 @@ import { usePlayer } from "./use-player";
 import { Sequencer } from "./sequencer";
 import { PressBar } from "@/components/ide/pressbar";
 
-type Payload = {
+export type Payload = {
   stats: AlbumStats;
   visibility: Visibility | null;
   likes: number;
@@ -59,8 +59,20 @@ async function requestAlbum(login: string, force: boolean): Promise<Payload | Fa
   }
 }
 
-export function AlbumView({ login, initial, viewer, signIn }: { login: string; initial: AlbumStats | null; viewer: string | null; signIn: ReactNode }) {
-  const [data, setData] = useState<Payload | null>(null);
+export function AlbumView({
+  login,
+  initial,
+  initialData,
+  viewer,
+  signIn,
+}: {
+  login: string;
+  initial: AlbumStats | null;
+  initialData: Payload | null;
+  viewer: string | null;
+  signIn: ReactNode;
+}) {
+  const [data, setData] = useState<Payload | null>(initialData);
   const [failure, setFailure] = useState<Failure | null>(null);
   const stats = data?.stats ?? initial;
 
@@ -74,6 +86,7 @@ export function AlbumView({ login, initial, viewer, signIn }: { login: string; i
   }, []);
 
   useEffect(() => {
+    if (initialData) return;
     let alive = true;
     requestAlbum(login, false).then((result) => {
       if (alive) settle(result);
@@ -81,7 +94,7 @@ export function AlbumView({ login, initial, viewer, signIn }: { login: string; i
     return () => {
       alive = false;
     };
-  }, [login, settle]);
+  }, [login, settle, initialData]);
 
   const repress = useCallback(async () => settle(await requestAlbum(login, true)), [login, settle]);
 
