@@ -8,7 +8,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ login: string 
   const login = normalizeLogin((await ctx.params).login);
   const card = login ? await shareCard(login) : null;
   const accent = card?.accent ?? "#ff5fa2";
-  const calendar = card?.stats.calendar ?? Array.from({ length: 53 * 7 }, (_, i) => ((i * 7) % 5) - 1);
+  const calendar = card?.stats.calendar ?? new Array(53 * 7).fill(0);
   const weeks = Array.from({ length: Math.floor(calendar.length / 7) }, (_, w) =>
     calendar.slice(w * 7, w * 7 + 7).reduce((s, v) => s + Math.max(0, v), 0),
   );
@@ -75,7 +75,7 @@ ${cells}
   return new Response(svg, {
     headers: {
       "content-type": "image/svg+xml; charset=utf-8",
-      "cache-control": card ? "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" : "public, max-age=300",
+      "cache-control": card ? "public, max-age=1800, s-maxage=1800, stale-while-revalidate=86400" : "no-cache, no-store, max-age=0",
     },
   });
 }
