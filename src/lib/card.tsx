@@ -150,23 +150,79 @@ function Sticker({ tier, score, accent, size }: { tier: string; score: number; a
   );
 }
 
-function Spec({ items, valueSize, labelSize, accent }: { items: [string, string][]; valueSize: number; labelSize: number; accent: string }) {
+function Stat({ label, value, color, divider, children }: { label: string; value: string; color?: string; divider?: boolean; children: ReactNode }) {
   return (
-    <Box style={{ borderTop: `2px solid ${C.line}`, borderBottom: `2px solid ${C.line}` }}>
-      {items.map(([label, value], i) => (
-        <Box
-          key={label}
-          style={{
-            flex: 1,
-            flexDirection: "column",
-            gap: 6,
-            padding: `${valueSize * 0.35}px ${valueSize * 0.4}px`,
-            borderLeft: i === 0 ? "none" : `2px solid ${C.line}`,
-          }}
-        >
-          <span style={{ fontSize: labelSize, color: C.dim }}>{label}</span>
-          <span style={{ fontFamily: "Wide", fontSize: Math.min(valueSize, Math.floor((valueSize * 5.6) / Math.max(5, value.length))), color: i === 0 ? accent : C.fg }}>{value}</span>
-        </Box>
+    <Box style={{ flex: 1, flexDirection: "column", gap: 10, padding: "20px 24px", borderLeft: divider ? `2px solid ${C.line}` : "none" }}>
+      <Box style={{ justifyContent: "space-between", alignItems: "baseline" }}>
+        <span style={{ fontSize: 20, color: C.dim }}>{label}</span>
+        <span style={{ fontFamily: "Wide", fontSize: Math.min(42, Math.floor(260 / Math.max(5, value.length))), color: color ?? C.fg }}>{value}</span>
+      </Box>
+      {children}
+    </Box>
+  );
+}
+
+function MonthBars({ months, accent }: { months: number[]; accent: string }) {
+  const max = Math.max(1, ...months);
+  const best = months.indexOf(max);
+  return (
+    <Box style={{ alignItems: "flex-end", gap: 6, height: 54 }}>
+      {months.map((v, i) => (
+        <div key={i} style={{ flex: 1, height: Math.max(3, (v / max) * 54), borderRadius: 3, background: i === best ? accent : C.line }} />
+      ))}
+    </Box>
+  );
+}
+
+function Dots({ value, accent }: { value: number; accent: string }) {
+  const filled = value > 0 ? Math.max(1, Math.round(Math.min(1, value / 60) * 15)) : 0;
+  return (
+    <Box style={{ gap: 7, alignItems: "center", height: 54 }}>
+      {Array.from({ length: 15 }, (_, i) => (
+        <div key={i} style={{ width: 20, height: 20, borderRadius: 10, background: i < filled ? accent : "transparent", border: `2px solid ${i < filled ? accent : C.line}` }} />
+      ))}
+    </Box>
+  );
+}
+
+function HourStrip({ hours, accent }: { hours: number[]; accent: string }) {
+  const max = Math.max(1, ...hours);
+  const peak = hours.indexOf(max);
+  return (
+    <Box style={{ flexDirection: "column", gap: 4 }}>
+      <Box style={{ alignItems: "flex-end", gap: 3, height: 40 }}>
+        {hours.map((v, i) => (
+          <div key={i} style={{ flex: 1, height: Math.max(3, (v / max) * 40), borderRadius: 2, background: i === peak ? accent : C.line }} />
+        ))}
+      </Box>
+      <Box style={{ justifyContent: "space-between", fontSize: 14, color: C.dim }}>
+        <span>00</span>
+        <span>06</span>
+        <span>12</span>
+        <span>18</span>
+        <span>23</span>
+      </Box>
+    </Box>
+  );
+}
+
+function ShareBar({ share, accent }: { share: number; accent: string }) {
+  return (
+    <Box style={{ flexDirection: "column", gap: 8, height: 54, justifyContent: "center" }}>
+      <Box style={{ height: 16, borderRadius: 8, background: C.line, overflow: "hidden" }}>
+        <div style={{ width: `${Math.round(share * 100)}%`, height: 16, background: accent }} />
+      </Box>
+      <span style={{ fontSize: 18, color: C.dim }}>{`${Math.round(share * 100)}% of the year`}</span>
+    </Box>
+  );
+}
+
+function Meter({ level, accent }: { level: number; accent: string }) {
+  const lit = Math.round(Math.max(0, Math.min(1, level)) * 10);
+  return (
+    <Box style={{ gap: 4, alignItems: "flex-end" }}>
+      {Array.from({ length: 10 }, (_, i) => (
+        <div key={i} style={{ width: 9, height: 10 + i * 2, borderRadius: 2, background: i < lit ? accent : C.line }} />
       ))}
     </Box>
   );
@@ -195,13 +251,7 @@ export async function renderCard(stats: AlbumStats, format: CardFormat) {
   const lines = titleLines(meta.persona.name);
   const longest = Math.max(...lines.map((l) => l.length));
   const size = CARD_SIZE[format];
-  const spec: [string, string][] = [
-    ["contributions", n(stats.totals.contributions)],
-    ["streak", `${stats.streak.longest}d`],
-    ["peak hour", hh(h.peakHour)],
-    ["top language", stats.languages[0]?.name ?? "none"],
-  ];
-  const trackTitle = (t: (typeof meta.tracks)[number], max: number) => clip(t.fromCommit ? `"${t.title}"` : t.title, max);
+  const trackTitle = (t: (typeof meta.tracks)[number], max: number) => clip(t.title, max);
 
   const sleeve = (w: number, pad: number, titleMax: number, waveH: number) => (
     <Box
@@ -242,53 +292,72 @@ export async function renderCard(stats: AlbumStats, format: CardFormat) {
   const body =
     format === "story" ? (
       <Box style={{ width: "100%", height: "100%", flexDirection: "column", background: C.bg, color: C.fg, fontFamily: "Mono", position: "relative" }}>
-        <Box style={{ position: "absolute", left: 300, top: 0, width: 900, height: 1000, background: `radial-gradient(circle at 60% 50%, ${accent}40 0%, ${accent}00 60%)` }} />
-        <Box style={{ position: "relative", width: 1080, height: 1010 }}>
-          <Box style={{ position: "absolute", left: 470, top: 125, width: 760, height: 760 }}>
-            <Vinyl weeks={weeks} accent={accent} size={760} />
+        <Box style={{ position: "absolute", left: 300, top: 0, width: 900, height: 920, background: `radial-gradient(circle at 60% 50%, ${accent}40 0%, ${accent}00 60%)` }} />
+        <Box style={{ position: "relative", width: 1080, height: 900 }}>
+          <Box style={{ position: "absolute", left: 450, top: 112, width: 700, height: 700 }}>
+            <Vinyl weeks={weeks} accent={accent} size={700} />
           </Box>
-          <Box style={{ position: "absolute", left: 56, top: 110 }}>{sleeve(790, 52, 92, 250)}</Box>
-          <Box style={{ position: "absolute", left: 712, top: 50 }}>
-            <Sticker tier={meta.power.tier} score={meta.power.score} accent={accent} size={190} />
+          <Box style={{ position: "absolute", left: 56, top: 100 }}>{sleeve(720, 48, 84, 220)}</Box>
+          <Box style={{ position: "absolute", left: 650, top: 42 }}>
+            <Sticker tier={meta.power.tier} score={meta.power.score} accent={accent} size={176} />
           </Box>
         </Box>
 
-        <Box style={{ flexDirection: "column", padding: "0 56px", gap: 28, flex: 1 }}>
+        <Box style={{ flexDirection: "column", padding: "0 56px", gap: 26, flex: 1 }}>
           <Box style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
             <Box style={{ flexDirection: "column", gap: 6 }}>
               <span style={{ fontFamily: "MonoBold", fontSize: 32, color: accent }}>{meta.genre.label}</span>
-              <span style={{ fontSize: 24, color: C.dim }}>{meta.persona.tagline}</span>
+              <span style={{ fontSize: 23, color: C.dim }}>{meta.persona.tagline}</span>
             </Box>
-            <span style={{ fontSize: 26, color: C.dim }}>{`${meta.score.keyName}  ${meta.score.bpm}bpm  ${formatTime(meta.score.duration)}`}</span>
+            <span style={{ fontSize: 24, color: C.dim }}>{`${meta.score.keyName}  ${meta.score.bpm}bpm  ${formatTime(meta.score.duration)}`}</span>
           </Box>
 
-          <Spec items={spec} valueSize={44} labelSize={20} accent={accent} />
+          <Box style={{ flexDirection: "column", borderTop: `2px solid ${C.line}`, borderBottom: `2px solid ${C.line}` }}>
+            <Box style={{ borderBottom: `2px solid ${C.line}` }}>
+              <Stat label="contributions" value={n(stats.totals.contributions)} color={accent}>
+                <MonthBars months={h.months} accent={accent} />
+              </Stat>
+              <Stat label="days in a row" value={`${stats.streak.longest}`} divider>
+                <Dots value={stats.streak.longest} accent={accent} />
+              </Stat>
+            </Box>
+            <Box>
+              <Stat label="peak hour" value={hh(h.peakHour)}>
+                <HourStrip hours={stats.hours} accent={accent} />
+              </Stat>
+              <Stat label="top language" value={stats.languages[0]?.name ?? "none"} divider>
+                <ShareBar share={stats.languages[0]?.share ?? 0} accent={accent} />
+              </Stat>
+            </Box>
+          </Box>
 
-          <Box style={{ flexDirection: "column", gap: 16 }}>
+          <Box style={{ flexDirection: "column", gap: 14 }}>
             {meta.tracks.map((t) => (
-              <Box key={`${t.side}${t.number}`} style={{ alignItems: "baseline", gap: 18, fontSize: 27, color: t.unreleased ? C.dim : C.fg }}>
-                <span style={{ color: C.dim, width: 46 }}>{`${t.side}${t.number}`}</span>
+              <Box key={`${t.side}${t.number}`} style={{ alignItems: "center", gap: 20, color: t.unreleased ? C.dim : C.fg }}>
+                <span style={{ color: accent, width: 44, fontSize: 24, fontFamily: "MonoBold" }}>{`${t.side}${t.number}`}</span>
                 <Box style={{ flex: 1, flexDirection: "column" }}>
-                  <span>{trackTitle(t, 40)}</span>
-                  {t.feat && <span style={{ fontSize: 20, color: C.violet }}>{`feat. ${clip(t.feat, 34)}`}</span>}
+                  <span style={{ fontFamily: "MonoBold", fontSize: 27 }}>{trackTitle(t, 34)}</span>
+                  <span style={{ fontSize: 18, color: C.dim }}>{clip(t.note, 58)}</span>
                 </Box>
-                <span style={{ fontSize: 22, color: C.dim }}>{t.months}</span>
-                <span style={{ width: 92, textAlign: "right", color: t.unreleased ? C.dim : C.amber }}>{t.unreleased ? "soon" : n(t.contributions)}</span>
+                <Box style={{ flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
+                  <Meter level={t.level} accent={accent} />
+                  <span style={{ fontSize: 18, color: t.unreleased ? C.dim : C.amber }}>{t.unreleased ? "soon" : n(t.contributions)}</span>
+                </Box>
               </Box>
             ))}
           </Box>
 
-          <Box style={{ marginTop: "auto", justifyContent: "space-between", alignItems: "flex-end", paddingBottom: 56 }}>
+          <Box style={{ marginTop: "auto", justifyContent: "space-between", alignItems: "flex-end", paddingBottom: 52 }}>
             <Box style={{ flexDirection: "column", gap: 10 }}>
-              <Barcode weeks={weeks} height={80} width={380} color={C.fg} />
-              <span style={{ fontSize: 20, color: C.dim }}>{`${catalog}  ${n(stats.totals.contributions)} contributions`}</span>
+              <Barcode weeks={weeks} height={70} width={340} color={C.fg} />
+              <span style={{ fontSize: 19, color: C.dim }}>{`${catalog}  ${n(stats.totals.contributions)} contributions`}</span>
             </Box>
             <Box style={{ flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-              <Box style={{ fontFamily: "MonoBold", fontSize: 36 }}>
+              <Box style={{ fontFamily: "MonoBold", fontSize: 34 }}>
                 <span>commit</span>
                 <span style={{ color: "#ff5fa2" }}>FM</span>
               </Box>
-              <span style={{ fontSize: 22, color: C.dim }}>{url}</span>
+              <span style={{ fontSize: 21, color: C.dim }}>{url}</span>
             </Box>
           </Box>
         </Box>
