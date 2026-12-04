@@ -12,7 +12,7 @@ const CACHE_TTL = 60 * 60;
 
 export class AlbumError extends Error {
   constructor(
-    public kind: "hidden" | "throttled" | "busy" | GitHubError["kind"],
+    public kind: "hidden" | "throttled" | "capacity" | "busy" | GitHubError["kind"],
     message: string,
   ) {
     super(message);
@@ -126,6 +126,10 @@ export async function pressAlbum(opts: {
   if (!(await allow(bucket, asOwner ? `u:${viewer!.login}` : opts.clientId))) {
     if (existing) return { record: record!, stats: existing };
     throw new AlbumError("throttled", "Too many new albums from this connection");
+  }
+  if (!asOwner && !(await allow("generate-global", "all"))) {
+    if (existing) return { record: record!, stats: existing };
+    throw new AlbumError("capacity", "Anonymous budget used up for this hour");
   }
 
   const r = redis();

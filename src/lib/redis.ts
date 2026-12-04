@@ -11,20 +11,44 @@ export function redis() {
   return instance;
 }
 
-const limiters = new Map<string, Ratelimit>();
+export type Bucket = "generate" | "generate-owner" | "generate-global" | "render" | "play" | "like";
 
-export async function allow(bucket: "generate" | "generate-owner" | "play" | "like", id: string) {
+const HOUR = 60 * 60 * 1000;
+
+const LIMITS: Record<Bucket, number> = {
+  generate: 12,
+  "generate-owner": 30,
+  "generate-global": Number(process.env.ANON_SPINS_PER_HOUR ?? 1500),
+  render: 40,
+  play: 60,
+  like: 120,
+};
+
+const limiters = new Map<Bucket, Ratelimit>();
+
+const local = (globalThis as unknown as { _limits?: Map<string, number[]> })._limits ?? new Map<string, number[]>();
+(globalThis as unknown as { _limits?: typeof local })._limits = local;
+
+function allowLocally(bucket: Bucket, id: string) {
+  const key = `${bucket}:${id}`;
+  const now = Date.now();
+  const hits = (local.get(key) ?? []).filter((t) => now - t < HOUR);
+  if (hits.length >= LIMITS[bucket]) {
+    local.set(key, hits);
+    return false;
+  }
+  hits.push(now);
+  local.set(key, hits);
+  if (local.size > 20_000) local.delete(local.keys().next().value!);
+  return true;
+}
+
+export async function allow(bucket: Bucket, id: string) {
   const r = redis();
-  if (!r) return true;
-  const windows = {
-    generate: Ratelimit.slidingWindow(12, "1 h"),
-    "generate-owner": Ratelimit.slidingWindow(30, "1 h"),
-    play: Ratelimit.slidingWindow(60, "1 h"),
-    like: Ratelimit.slidingWindow(120, "1 h"),
-  } as const;
+  if (!r) return allowLocally(bucket, id);
   let limiter = limiters.get(bucket);
   if (!limiter) {
-    limiter = new Ratelimit({ redis: r, limiter: windows[bucket], prefix: `rl:${bucket}` });
+    limiter = new Ratelimit({ redis: r, limiter: Ratelimit.slidingWindow(LIMITS[bucket], "1 h"), prefix: `rl:${bucket}` });
     limiters.set(bucket, limiter);
   }
   const { success } = await limiter.limit(id);

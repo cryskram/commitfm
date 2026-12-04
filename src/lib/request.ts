@@ -14,6 +14,7 @@ export async function loginFrom(params: Promise<{ login: string }>) {
 const STATUS: Record<AlbumError["kind"], number> = {
   hidden: 403,
   throttled: 429,
+  capacity: 429,
   busy: 409,
   "not-found": 404,
   "rate-limited": 503,
@@ -24,6 +25,7 @@ const STATUS: Record<AlbumError["kind"], number> = {
 const MESSAGES: Record<AlbumError["kind"], string> = {
   hidden: "This record is private. Only its owner can play it.",
   throttled: "You have spun up a lot of records this hour. Try again in a bit, or sign in to use your own GitHub quota.",
+  capacity: "Signed-out spins are full for this hour. Sign in with GitHub to use your own quota, it takes one click.",
   busy: "This record is still being cut. Give it a few seconds.",
   "not-found": "No GitHub account by that name. Check the spelling.",
   "rate-limited": "GitHub is rate limiting us right now. Sign in to use your own quota, or try again in a few minutes.",
@@ -37,6 +39,22 @@ export function albumErrorResponse(err: unknown) {
   }
   console.error(err);
   return NextResponse.json({ error: "internal", message: "Something broke on our side. Try again." }, { status: 500 });
+}
+
+export function crossSite(req: Request) {
+  const site = req.headers.get("sec-fetch-site");
+  if (site && !["same-origin", "same-site", "none"].includes(site)) return true;
+  const origin = req.headers.get("origin");
+  if (!origin) return false;
+  try {
+    return new URL(origin).host !== new URL(req.url).host && new URL(origin).host !== req.headers.get("host");
+  } catch {
+    return true;
+  }
+}
+
+export function forbiddenOrigin() {
+  return NextResponse.json({ error: "cross-site", message: "Requests must come from commitFM itself." }, { status: 403 });
 }
 
 export function badLogin() {
