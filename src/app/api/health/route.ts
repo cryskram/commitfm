@@ -3,7 +3,8 @@ import { hasDatabase, pingDatabase } from "@/lib/db";
 import { redis } from "@/lib/redis";
 
 export async function GET(req: Request) {
-  const key = new URL(req.url).searchParams.get("key");
+  const params = new URL(req.url).searchParams;
+  const key = params.get("key");
   if (!process.env.HEALTH_KEY || key !== process.env.HEALTH_KEY) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
@@ -11,7 +12,9 @@ export async function GET(req: Request) {
   try {
     result.mongoMs = hasDatabase() ? await pingDatabase() : "not configured";
     const r = redis();
-    if (r) {
+    if (!params.has("deep")) {
+      result.redisMs = r ? "skipped, add &deep=1" : "not configured";
+    } else if (r) {
       const started = performance.now();
       await r.ping();
       result.redisMs = Math.round(performance.now() - started);

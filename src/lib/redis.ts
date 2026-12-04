@@ -43,12 +43,17 @@ function allowLocally(bucket: Bucket, id: string) {
   return true;
 }
 
-export async function allow(bucket: Bucket, id: string) {
+export async function allow(bucket: Bucket, id: string, opts: { local?: boolean } = {}) {
   const r = redis();
-  if (!r) return allowLocally(bucket, id);
+  if (!r || opts.local) return allowLocally(bucket, id);
   let limiter = limiters.get(bucket);
   if (!limiter) {
-    limiter = new Ratelimit({ redis: r, limiter: Ratelimit.slidingWindow(LIMITS[bucket], "1 h"), prefix: `rl:${bucket}` });
+    limiter = new Ratelimit({
+      redis: r,
+      limiter: Ratelimit.slidingWindow(LIMITS[bucket], "1 h"),
+      prefix: `rl:${bucket}`,
+      ephemeralCache: new Map(),
+    });
     limiters.set(bucket, limiter);
   }
   const { success } = await limiter.limit(id);

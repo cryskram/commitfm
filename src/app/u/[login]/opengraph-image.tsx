@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 import { connection } from "next/server";
-import { loadRecord, statsForViewer } from "@/lib/album";
+import { publicRecord, statsForViewer } from "@/lib/album";
 import { CARD_SIZE, renderCard } from "@/lib/card";
 import { normalizeLogin, SEASON } from "@/lib/season";
 
@@ -10,7 +10,7 @@ export const contentType = "image/png";
 
 async function statsFor(login: string) {
   await connection();
-  const record = await loadRecord(login).catch(() => null);
+  const record = await publicRecord(login).catch(() => null);
   return record ? statsForViewer(record, null) : null;
 }
 
