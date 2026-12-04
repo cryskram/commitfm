@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Image from "next/image";
 import type { AlbumStats, Visibility } from "@/lib/types";
 import type { Track } from "@/lib/liner";
@@ -313,7 +313,9 @@ export function ShareFile({
 }) {
   const [status, setStatus] = useState<string | null>(null);
   const [format, setFormat] = useState<"story" | "wide">("story");
-  const [loaded, setLoaded] = useState<Record<string, boolean>>({});
+  const [cards, setCards] = useState<Partial<Record<"story" | "wide", { blob: Blob; url: string }>>>({});
+  const pending = useRef<Partial<Record<"story" | "wide", Promise<Blob>>>>({});
+  const urls = useRef<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState(() => caption(stats));
   const url = `${SITE_URL}/@${login}`;
@@ -323,6 +325,33 @@ export function ShareFile({
     "cursor-pointer rounded border border-line bg-panel-2 px-3 py-1.5 text-fg hover:border-accent disabled:opacity-60";
   const main =
     "cursor-pointer rounded border border-accent bg-accent px-3 py-1.5 font-bold text-bg disabled:opacity-60";
+
+  const getCard = useCallback(
+    (f: "story" | "wide") => {
+      pending.current[f] ??= fetchCard(login, f)
+        .then((blob) => {
+          const url = URL.createObjectURL(blob);
+          urls.current.push(url);
+          setCards((c) => ({ ...c, [f]: { blob, url } }));
+          return blob;
+        })
+        .catch((err) => {
+          delete pending.current[f];
+          throw err;
+        });
+      return pending.current[f];
+    },
+    [login],
+  );
+
+  useEffect(() => {
+    getCard(format).catch(() => setStatus("✗ could not render the card. try again."));
+  }, [format, getCard]);
+
+  useEffect(() => {
+    const list = urls.current;
+    return () => list.forEach((u) => URL.revokeObjectURL(u));
+  }, []);
 
   const copy = async (value: string, what: string) => {
     await navigator.clipboard
@@ -335,7 +364,7 @@ export function ShareFile({
     setBusy(true);
     setStatus(null);
     try {
-      const blob = await fetchCard(login, format);
+      const blob = cards[format]?.blob ?? (await getCard(format));
       const file = new File([blob], fileName(format), { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
         await navigator.share({
@@ -366,7 +395,7 @@ export function ShareFile({
     setBusy(true);
     setStatus(null);
     try {
-      save(await fetchCard(login, format), fileName(format));
+      save(cards[format]?.blob ?? (await getCard(format)), fileName(format));
       setStatus(`✓ saved ${fileName(format)}`);
     } catch {
       setStatus("✗ could not render the card. try again.");
@@ -383,7 +412,7 @@ export function ShareFile({
       "noopener",
     );
     try {
-      save(await fetchCard(login, "story"), fileName("story"));
+      save(cards.story?.blob ?? (await getCard("story")), fileName("story"));
       setStatus(
         "✓ LinkedIn opened with your caption. the card downloaded too: drag it into the post.",
       );
@@ -417,7 +446,7 @@ export function ShareFile({
               aspectRatio: format === "story" ? "1080 / 1920" : "1200 / 630",
             }}
           >
-            {!loaded[format] && (
+            {!cards[format] && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 rounded-lg border border-line bg-panel px-8">
                 <span className="text-[2.2rem]" aria-hidden>
                   ◉
@@ -425,16 +454,17 @@ export function ShareFile({
                 <PressBar label={`cutting your ${format} artwork…`} />
               </div>
             )}
-            <Image
-              key={format}
-              src={`/api/card/${login}?format=${format}&tz=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`}
-              alt={`Your commitFM ${format} card`}
-              width={format === "story" ? 1080 : 1200}
-              height={format === "story" ? 1920 : 630}
-              unoptimized
-              onLoad={() => setLoaded((l) => ({ ...l, [format]: true }))}
-              className={`h-auto w-full rounded-lg border border-line ${loaded[format] ? "" : "opacity-0"}`}
-            />
+            {cards[format] && (
+              <Image
+                key={format}
+                src={cards[format]!.url}
+                alt={`Your commitFM ${format} card`}
+                width={format === "story" ? 1080 : 1200}
+                height={format === "story" ? 1920 : 630}
+                unoptimized
+                className="h-auto w-full rounded-lg border border-line"
+              />
+            )}
           </div>
         </div>
         <div className="min-w-0">
