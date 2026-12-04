@@ -36,7 +36,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ login: string }
   }
 
   const headers = new Headers({ "content-type": "image/png" });
-  headers.set("cache-control", stats.source === "owner" && who?.login === login ? "private, no-store" : "public, max-age=600, s-maxage=3600");
+  headers.set("cache-control", stats.source === "owner" && who?.login === login ? "private, no-store" : "public, max-age=300, s-maxage=300");
   if (params.get("download")) headers.set("content-disposition", `attachment; filename="commitfm-${login}-${stats.year}-${format}.png"`);
   return new Response(png, { status: 200, headers });
 }

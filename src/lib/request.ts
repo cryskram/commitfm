@@ -3,8 +3,9 @@ import { AlbumError } from "./album";
 import { normalizeLogin } from "./season";
 
 export function clientId(req: Request) {
+  const real = req.headers.get("x-real-ip")?.trim();
   const forwarded = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return `ip:${forwarded || req.headers.get("x-real-ip") || "local"}`;
+  return `ip:${real || forwarded || "local"}`;
 }
 
 export async function loginFrom(params: Promise<{ login: string }>) {

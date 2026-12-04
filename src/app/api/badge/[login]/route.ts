@@ -75,7 +75,7 @@ ${cells}
   return new Response(svg, {
     headers: {
       "content-type": "image/svg+xml; charset=utf-8",
-      "cache-control": card ? "public, max-age=1800, s-maxage=1800, stale-while-revalidate=86400" : "no-cache, no-store, max-age=0",
+      "cache-control": card ? "public, max-age=600, s-maxage=600" : "no-cache, no-store, max-age=0",
     },
   });
 }
