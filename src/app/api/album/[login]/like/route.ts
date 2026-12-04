@@ -2,9 +2,10 @@ import { NextResponse } from "next/server";
 import { viewer } from "@/auth";
 import { loadRecord, toggleLike } from "@/lib/album";
 import { allow } from "@/lib/redis";
-import { badLogin, loginFrom } from "@/lib/request";
+import { badLogin, loginFrom, crossSite, forbiddenOrigin } from "@/lib/request";
 
 export async function POST(req: Request, ctx: { params: Promise<{ login: string }> }) {
+  if (crossSite(req)) return forbiddenOrigin();
   const login = await loginFrom(ctx.params);
   if (!login) return badLogin();
   const who = await viewer(req);

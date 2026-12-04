@@ -58,6 +58,14 @@ Everything is deterministic: no randomness, no AI audio model, and no audio rend
 - The page at `/@username` serves the public-only copy until the owner signs in and picks who can listen. Owners can hide their record completely.
 - Records refresh every six hours. Owners can cut a fresh copy at any time.
 
+## Protecting the GitHub quota
+
+- Only the record page (`POST /api/album/:login`) ever calls GitHub. Cards, the profile header and link previews render records that already exist and fall back to a placeholder, so guessing usernames in image URLs costs nothing.
+- New signed-out records are limited per IP (12 an hour) and by a global hourly budget. Signed-in owners use their own token.
+- Records are cached for six hours (Redis and MongoDB, or in memory when neither is configured), and rendered cards are cached too.
+- State-changing requests are rejected unless they come from commitFM itself.
+- All limits fall back to an in-memory window when Redis is not configured.
+
 ## Running locally
 
 ```bash
@@ -79,6 +87,7 @@ The only variable you need locally is `GITHUB_TOKENS`. Without MongoDB and Redis
 | `MONGODB_URI`, `MONGODB_DB` | MongoDB Atlas connection string and database name. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST credentials. |
 | `HEALTH_KEY` | Secret for the health check endpoint. |
+| `ANON_SPINS_PER_HOUR` | Global budget of new signed-out records per hour across everyone (default 1500). When it runs out, visitors are asked to sign in and use their own GitHub quota. |
 
 ### Health check
 

@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { viewer } from "@/auth";
 import { loadRecord, setVisibility } from "@/lib/album";
-import { badLogin, loginFrom } from "@/lib/request";
+import { badLogin, loginFrom, crossSite, forbiddenOrigin } from "@/lib/request";
 import type { Visibility } from "@/lib/types";
 
 const ALLOWED: Visibility[] = ["hidden", "link", "wall"];
 
 export async function POST(req: Request, ctx: { params: Promise<{ login: string }> }) {
+  if (crossSite(req)) return forbiddenOrigin();
   const login = await loginFrom(ctx.params);
   if (!login) return badLogin();
   const who = await viewer(req);

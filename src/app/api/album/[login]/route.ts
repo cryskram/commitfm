@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { viewer } from "@/auth";
 import { hasLiked, pressAlbum } from "@/lib/album";
-import { albumErrorResponse, badLogin, clientId, loginFrom } from "@/lib/request";
+import { albumErrorResponse, badLogin, clientId, loginFrom, crossSite, forbiddenOrigin } from "@/lib/request";
 
 export async function POST(req: Request, ctx: { params: Promise<{ login: string }> }) {
+  if (crossSite(req)) return forbiddenOrigin();
   const login = await loginFrom(ctx.params);
   if (!login) return badLogin();
   const body = (await req.json().catch(() => ({}))) as { timeZone?: string; force?: boolean };
