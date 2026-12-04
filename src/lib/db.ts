@@ -1,9 +1,12 @@
 import { MongoClient, type Collection } from "mongodb";
 import type { AlbumRecord } from "./types";
 
+export type LikeDoc = { login: string; year: number; liker: string; at: Date };
+
 const globalForMongo = globalThis as unknown as {
   _mongo?: Promise<MongoClient>;
   _indexes?: Promise<unknown>;
+  _likeIndexes?: Promise<unknown>;
 };
 
 export function hasDatabase() {
@@ -38,6 +41,15 @@ export async function albums(): Promise<Collection<AlbumRecord>> {
     globalForMongo._indexes = undefined;
   });
   await globalForMongo._indexes;
+  return col;
+}
+
+export async function likes(): Promise<Collection<LikeDoc>> {
+  const col = (await client()).db(process.env.MONGODB_DB ?? "commitfm").collection<LikeDoc>("likes");
+  globalForMongo._likeIndexes ??= col.createIndex({ login: 1, year: 1, liker: 1 }, { unique: true }).catch(() => {
+    globalForMongo._likeIndexes = undefined;
+  });
+  await globalForMongo._likeIndexes;
   return col;
 }
 

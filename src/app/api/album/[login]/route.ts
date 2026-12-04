@@ -24,7 +24,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ login: string 
       plays: record.plays,
       isOwner: who?.login === login,
       viewerLogin: who?.login ?? null,
-      liked: who ? await hasLiked(login, who.login) : false,
+      liked: who && record.visibility === "wall" ? await hasLiked(login, who.login).catch(() => false) : false,
     });
   } catch (err) {
     return albumErrorResponse(err);

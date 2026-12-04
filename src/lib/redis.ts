@@ -56,6 +56,11 @@ export async function allow(bucket: Bucket, id: string, opts: { local?: boolean 
     });
     limiters.set(bucket, limiter);
   }
-  const { success } = await limiter.limit(id);
-  return success;
+  try {
+    const { success } = await limiter.limit(id);
+    return success;
+  } catch (err) {
+    console.error(`rate limit ${bucket} fell back to memory`, err);
+    return allowLocally(bucket, id);
+  }
 }

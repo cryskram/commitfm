@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { albums, hasDatabase } from "./db";
+import { albums, hasDatabase, likes as likeStore } from "./db";
 import { redis, allow } from "./redis";
 import { fetchGitHubYear, GitHubError } from "./github";
 import { buildStats } from "./stats";
@@ -150,15 +150,20 @@ export async function pressAlbum(opts: {
 
   const r = redis();
   const lockKey = `lock:${SEASON}:${login}:${asOwner ? "o" : "p"}`;
-  if (r && !(await r.set(lockKey, 1, { nx: true, ex: 40 }))) {
-    throw new AlbumError("busy", "This album is already being cut");
-  }
+  const locked = r ? await r.set(lockKey, 1, { nx: true, ex: 40 }).catch(() => "OK") : "OK";
+  if (!locked) throw new AlbumError("busy", "This album is already being cut");
 
   try {
-    const raw = await fetchGitHubYear(login, asOwner ? viewer!.accessToken : undefined);
+    let raw: Awaited<ReturnType<typeof fetchGitHubYear>>;
+    try {
+      raw = await fetchGitHubYear(login, asOwner ? viewer!.accessToken : undefined);
+    } catch (err) {
+      if (!(asOwner && err instanceof GitHubError && err.kind === "unauthorized")) throw err;
+      raw = await fetchGitHubYear(login);
+    }
     const stats = buildStats({ ...raw, timeZone: opts.timeZone, now: new Date() });
     const canonical = stats.login.toLowerCase();
-    const patch: Partial<AlbumRecord> = asOwner ? { ownerStats: stats } : { publicStats: stats };
+    const patch: Partial<AlbumRecord> = raw.source === "owner" ? { ownerStats: stats } : { publicStats: stats };
     const merged = { ...(record ?? emptyRecord(canonical)), ...patch };
     const shown = merged.ownerStats ?? merged.publicStats ?? stats;
     patch.genre = genreFor(shown).preset;
@@ -170,7 +175,7 @@ export async function pressAlbum(opts: {
     if (err instanceof GitHubError) throw new AlbumError(err.kind, err.message);
     throw err;
   } finally {
-    if (r) await r.del(lockKey);
+    if (r) await r.del(lockKey).catch(() => null);
   }
 }
 
@@ -198,31 +203,33 @@ const localLikes = (globalThis as unknown as { _likes?: Map<string, Set<string>>
 (globalThis as unknown as { _likes?: typeof localLikes })._likes = localLikes;
 
 export async function toggleLike(login: string, liker: string) {
-  const r = redis();
-  const key = `likes:${SEASON}:${login}`;
-  let liked: boolean;
-  let likes: number;
-  if (r) {
-    liked = Boolean(await r.sadd(key, liker));
-    if (!liked) await r.srem(key, liker);
-    likes = await r.scard(key);
-  } else {
+  if (!hasDatabase()) {
+    const key = `${SEASON}:${login}`;
     const set = localLikes.get(key) ?? new Set<string>();
-    liked = !set.has(liker);
+    const liked = !set.has(liker);
     if (liked) set.add(liker);
     else set.delete(liker);
     localLikes.set(key, set);
-    likes = set.size;
+    await saveRecord(login, { likes: set.size });
+    return { liked, likes: set.size };
   }
+  const col = await likeStore();
+  let liked = true;
+  try {
+    await col.insertOne({ login, year: SEASON, liker, at: new Date() });
+  } catch (err) {
+    if ((err as { code?: number }).code !== 11000) throw err;
+    await col.deleteOne({ login, year: SEASON, liker });
+    liked = false;
+  }
+  const likes = await col.countDocuments({ login, year: SEASON });
   await saveRecord(login, { likes });
   return { liked, likes };
 }
 
 export async function hasLiked(login: string, liker: string) {
-  const r = redis();
-  const key = `likes:${SEASON}:${login}`;
-  if (!r) return localLikes.get(key)?.has(liker) ?? false;
-  return Boolean(await r.sismember(key, liker));
+  if (!hasDatabase()) return localLikes.get(`${SEASON}:${login}`)?.has(liker) ?? false;
+  return Boolean(await (await likeStore()).findOne({ login, year: SEASON, liker }, { projection: { _id: 1 } }));
 }
 
 export async function countPlay(login: string) {
