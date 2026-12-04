@@ -17,7 +17,13 @@ function client() {
     maxPoolSize: 5,
     serverSelectionTimeoutMS: 5000,
     appName: "commitfm",
-  }).connect();
+  })
+    .connect()
+    .catch((err) => {
+      globalForMongo._mongo = undefined;
+      globalForMongo._indexes = undefined;
+      throw err;
+    });
   return globalForMongo._mongo;
 }
 

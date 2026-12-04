@@ -32,46 +32,61 @@ function remember(login: string, record: AlbumRecord) {
 
 export async function loadRecord(login: string): Promise<AlbumRecord | null> {
   const r = redis();
-  if (!r && !hasDatabase()) {
-    const hit = memory.get(login);
-    return hit && hit.until > Date.now() ? hit.record : null;
-  }
+  const hit = memory.get(login);
+  const fallback = hit && hit.until > Date.now() ? hit.record : null;
+  if (!r && !hasDatabase()) return fallback;
   if (r) {
-    const cached = await r.get<AlbumRecord>(cacheKey(login));
-    if (cached) return cached;
+    try {
+      const cached = await r.get<AlbumRecord>(cacheKey(login));
+      if (cached) return cached;
+    } catch (err) {
+      console.error("redis read failed", err);
+    }
   }
-  if (!hasDatabase()) return null;
-  const doc = await (await albums()).findOne({ login, year: SEASON }, { projection: { _id: 0 } });
-  if (doc && r) await r.set(cacheKey(login), doc, { ex: CACHE_TTL });
-  return doc;
+  if (!hasDatabase()) return fallback;
+  try {
+    const doc = await (await albums()).findOne({ login, year: SEASON }, { projection: { _id: 0 } });
+    if (doc && r) await r.set(cacheKey(login), doc, { ex: CACHE_TTL }).catch(() => null);
+    return doc ?? fallback;
+  } catch (err) {
+    console.error("mongo read failed, serving from memory", err);
+    return fallback;
+  }
 }
 
 async function saveRecord(login: string, patch: Partial<AlbumRecord>) {
   const r = redis();
-  if (!hasDatabase()) {
-    if (!r) {
-      const prev = memory.get(login)?.record ?? emptyRecord(login);
-      remember(login, { ...prev, ...patch, updatedAt: new Date() });
+  const keepLocally = () => {
+    const prev = memory.get(login)?.record ?? emptyRecord(login);
+    remember(login, { ...prev, ...patch, updatedAt: new Date() });
+  };
+  if (!r && !hasDatabase()) return keepLocally();
+  try {
+    if (!hasDatabase()) {
+      const prev = (await r!.get<AlbumRecord>(cacheKey(login))) ?? emptyRecord(login);
+      await r!.set(cacheKey(login), { ...prev, ...patch, updatedAt: new Date() }, { ex: CACHE_TTL });
+      memory.delete(login);
       return;
     }
-    const prev = (await r.get<AlbumRecord>(cacheKey(login))) ?? emptyRecord(login);
-    await r.set(cacheKey(login), { ...prev, ...patch, updatedAt: new Date() }, { ex: CACHE_TTL });
-    return;
-  }
-  const col = await albums();
-  await col.updateOne(
-    { login, year: SEASON },
-    {
-      $set: { ...patch, updatedAt: new Date() },
-      $setOnInsert: {
-        ...Object.fromEntries(
-          Object.entries(emptyRecord(login)).filter(([k]) => !(k in patch) && k !== "updatedAt" && k !== "login" && k !== "year"),
-        ),
+    const col = await albums();
+    await col.updateOne(
+      { login, year: SEASON },
+      {
+        $set: { ...patch, updatedAt: new Date() },
+        $setOnInsert: {
+          ...Object.fromEntries(
+            Object.entries(emptyRecord(login)).filter(([k]) => !(k in patch) && k !== "updatedAt" && k !== "login" && k !== "year"),
+          ),
+        },
       },
-    },
-    { upsert: true },
-  );
-  if (r) await r.del(cacheKey(login));
+      { upsert: true },
+    );
+    memory.delete(login);
+    if (r) await r.del(cacheKey(login)).catch(() => null);
+  } catch (err) {
+    console.error("record store failed, keeping it in memory", err);
+    keepLocally();
+  }
 }
 
 function emptyRecord(login: string): AlbumRecord {
@@ -199,9 +214,13 @@ export async function hasLiked(login: string, liker: string) {
 }
 
 export async function countPlay(login: string) {
-  const r = redis();
-  if (r) await r.incr(`plays:${SEASON}:${login}`);
-  if (hasDatabase()) await (await albums()).updateOne({ login, year: SEASON }, { $inc: { plays: 1 } });
+  try {
+    const r = redis();
+    if (r) await r.incr(`plays:${SEASON}:${login}`);
+    if (hasDatabase()) await (await albums()).updateOne({ login, year: SEASON }, { $inc: { plays: 1 } });
+  } catch (err) {
+    console.error("play count failed", err);
+  }
 }
 
 export async function wall(opts: { genre?: string; limit?: number }) {
