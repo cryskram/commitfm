@@ -34,7 +34,7 @@ export type Payload = {
   liked: boolean;
 };
 
-type Failure = { error: string; message: string };
+export type Failure = { error: string; message: string };
 type Line = { tone: "in" | "ok" | "hot" | "dim" | "err" | "info"; text: string };
 
 const BLANK = new Array(53 * 7).fill(0);
@@ -63,17 +63,19 @@ export function AlbumView({
   login,
   initial,
   initialData,
+  initialFailure = null,
   viewer,
   signIn,
 }: {
   login: string;
   initial: AlbumStats | null;
   initialData: Payload | null;
+  initialFailure?: Failure | null;
   viewer: string | null;
   signIn: ReactNode;
 }) {
   const [data, setData] = useState<Payload | null>(initialData);
-  const [failure, setFailure] = useState<Failure | null>(null);
+  const [failure, setFailure] = useState<Failure | null>(initialFailure);
   const stats = data?.stats ?? initial;
 
   const settle = useCallback((result: Payload | Failure) => {
@@ -86,7 +88,7 @@ export function AlbumView({
   }, []);
 
   useEffect(() => {
-    if (initialData) return;
+    if (initialData || initialFailure) return;
     let alive = true;
     requestAlbum(login, false).then((result) => {
       if (alive) settle(result);
@@ -94,7 +96,7 @@ export function AlbumView({
     return () => {
       alive = false;
     };
-  }, [login, settle, initialData]);
+  }, [login, settle, initialData, initialFailure]);
 
   const repress = useCallback(async () => settle(await requestAlbum(login, true)), [login, settle]);
 

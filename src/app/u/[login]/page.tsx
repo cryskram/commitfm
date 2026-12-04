@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import { SignInButton } from "@/components/masthead";
 import { AlbumView } from "@/components/album/album-view";
 import { hasLiked, isFresh, getRecord, statsForViewer } from "@/lib/album";
-import type { Payload } from "@/components/album/album-view";
+import type { Failure, Payload } from "@/components/album/album-view";
 import { liner } from "@/lib/liner";
 import { normalizeLogin, SEASON } from "@/lib/season";
 
@@ -78,11 +78,16 @@ async function Loader({
           liked: record.visibility === "wall" && viewer ? await hasLiked(login, viewer).catch(() => false) : false,
         }
       : null;
+  const initialFailure: Failure | null =
+    record?.visibility === "hidden" && viewer !== login
+      ? { error: "hidden", message: "This record is private. Only its owner can play it." }
+      : null;
   return (
     <AlbumView
       login={login}
       initial={stats}
       initialData={initialData}
+      initialFailure={initialFailure}
       viewer={viewer}
       signIn={
         <SignInButton
