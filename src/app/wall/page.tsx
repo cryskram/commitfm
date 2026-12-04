@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { StatusBar, TitleBar } from "@/components/ide/chrome";
 import { wall } from "@/lib/album";
 import { sparkline } from "@/lib/sparkline";
@@ -39,6 +40,7 @@ export default function WallPage({ searchParams }: PageProps<"/wall">) {
 }
 
 async function Chart({ searchParams }: { searchParams: PageProps<"/wall">["searchParams"] }) {
+  await connection();
   const raw = (await searchParams).genre;
   const genre = GENRES.find((g) => g === raw);
   const entries = await wall({ genre }).catch(() => []);
