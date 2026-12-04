@@ -72,16 +72,10 @@ export function TracklistFile({
                       <span
                         className={current === i ? "text-accent" : "text-fg"}
                       >
-                        {t.fromCommit ? `"${t.title}"` : t.title}
+                        {t.title}
                       </span>
                       {t.feat && <span className="text-type"> feat. {t.feat}</span>}
-                      <span className="text-dim">
-                        {"  "}
-                        {t.months},{" "}
-                        {t.unreleased
-                          ? "not recorded yet"
-                          : `${n(t.contributions)} contributions`}
-                      </span>
+                      <span className="block text-dim">{t.note}</span>
                     </span>
                     <span className="text-num tabular-nums">
                       {t.unreleased ? "--:--" : formatTime(t.length)}
@@ -402,9 +396,9 @@ export function ShareFile({
   };
 
   return (
-    <FileBody>
+    <div className="p-4 text-[0.88rem] leading-[1.75] sm:p-8">
       <p className="text-kw">#!/usr/bin/env share</p>
-      <div className="mt-4 grid gap-8 xl:grid-cols-[20rem_minmax(0,1fr)]">
+      <div className="mt-4 grid gap-8 xl:grid-cols-[22rem_minmax(0,1fr)] 2xl:grid-cols-[24rem_minmax(0,1fr)_minmax(0,1fr)] 2xl:gap-12">
         <div>
           <div className="flex gap-2 text-[0.8rem]">
             {(["story", "wide"] as const).map((f) => (
@@ -505,6 +499,8 @@ export function ShareFile({
           <div role="status" className="mt-4 min-h-[2.5em] text-str">
             {busy ? <PressBar label="rendering the artwork…" /> : status}
           </div>
+        </div>
+        <div className="min-w-0 xl:col-start-2 2xl:col-start-auto">
           <ShareRow label="add a header to your GitHub profile README">
             <Image
               src={`/api/badge/${login}`}
@@ -534,7 +530,7 @@ export function ShareFile({
           </p>
         </div>
       </div>
-    </FileBody>
+    </div>
   );
 }
 
