@@ -1,4 +1,4 @@
-import { cacheLife, cacheTag, revalidateTag } from "next/cache";
+import { cache } from "react";
 import { albums, hasDatabase } from "./db";
 import { redis, allow } from "./redis";
 import { fetchGitHubYear, GitHubError } from "./github";
@@ -34,43 +34,27 @@ function remember(login: string, record: AlbumRecord) {
 export async function loadRecord(login: string): Promise<AlbumRecord | null> {
   const hit = memory.get(login);
   const fallback = hit && hit.until > Date.now() ? hit.record : null;
-  if (hasDatabase()) {
+  const r = redis();
+  if (r) {
     try {
-      const doc = await (await albums()).findOne({ login, year: SEASON }, { projection: { _id: 0 } });
-      return doc ?? fallback;
+      const cached = await r.get<AlbumRecord>(cacheKey(login));
+      if (cached) return cached;
     } catch (err) {
-      console.error("mongo read failed, serving from memory", err);
-      return fallback;
+      console.error("redis read failed", err);
     }
   }
-  const r = redis();
-  if (!r) return fallback;
+  if (!hasDatabase()) return fallback;
   try {
-    return (await r.get<AlbumRecord>(cacheKey(login))) ?? fallback;
+    const doc = await (await albums()).findOne({ login, year: SEASON }, { projection: { _id: 0 } });
+    if (doc && r) await r.set(cacheKey(login), doc, { ex: CACHE_TTL }).catch(() => null);
+    return doc ?? fallback;
   } catch (err) {
-    console.error("redis read failed", err);
+    console.error("mongo read failed, serving from memory", err);
     return fallback;
   }
 }
 
-export async function publicRecord(login: string): Promise<AlbumRecord | null> {
-  "use cache";
-  cacheTag(recordTag(login));
-  cacheLife({ stale: 60, revalidate: 600, expire: 3600 });
-  return loadRecord(login);
-}
-
-export const recordTag = (login: string) => `record:${SEASON}:${login}`;
-
-function invalidate(tags: string[], immediate = false) {
-  for (const tag of tags) {
-    try {
-      revalidateTag(tag, immediate ? { expire: 0 } : "max");
-    } catch {
-      continue;
-    }
-  }
-}
+export const getRecord = cache(loadRecord);
 
 async function saveRecord(login: string, patch: Partial<AlbumRecord>) {
   const keepLocally = () => {
@@ -80,7 +64,7 @@ async function saveRecord(login: string, patch: Partial<AlbumRecord>) {
   const r = redis();
   try {
     if (hasDatabase()) {
-      await (await albums()).updateOne(
+      const doc = await (await albums()).findOneAndUpdate(
         { login, year: SEASON },
         {
           $set: { ...patch, updatedAt: new Date() },
@@ -90,13 +74,13 @@ async function saveRecord(login: string, patch: Partial<AlbumRecord>) {
             ),
           },
         },
-        { upsert: true },
+        { upsert: true, returnDocument: "after", projection: { _id: 0 } },
       );
       memory.delete(login);
+      if (doc && r) await r.set(cacheKey(login), doc, { ex: CACHE_TTL }).catch(() => null);
     } else if (r) {
       const prev = (await r.get<AlbumRecord>(cacheKey(login))) ?? emptyRecord(login);
       await r.set(cacheKey(login), { ...prev, ...patch, updatedAt: new Date() }, { ex: CACHE_TTL });
-      memory.delete(login);
     } else {
       keepLocally();
     }
@@ -104,8 +88,6 @@ async function saveRecord(login: string, patch: Partial<AlbumRecord>) {
     console.error("record store failed, keeping it in memory", err);
     keepLocally();
   }
-  invalidate([recordTag(login)], "visibility" in patch);
-  if ("visibility" in patch || "summary" in patch) invalidate(["wall"], "visibility" in patch);
 }
 
 function emptyRecord(login: string): AlbumRecord {
@@ -253,9 +235,6 @@ export async function countPlay(login: string) {
 }
 
 export async function wall(opts: { genre?: string; limit?: number }) {
-  "use cache";
-  cacheTag("wall");
-  cacheLife({ stale: 60, revalidate: 120, expire: 3600 });
   if (!hasDatabase()) return [];
   const filter: Record<string, unknown> = { year: SEASON, visibility: "wall" };
   if (opts.genre) filter.genre = opts.genre;

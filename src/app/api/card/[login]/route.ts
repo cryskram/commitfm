@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { viewer } from "@/auth";
-import { publicRecord, statsForViewer } from "@/lib/album";
+import { loadRecord, statsForViewer } from "@/lib/album";
 import { renderCard, type CardFormat } from "@/lib/card";
 import { allow } from "@/lib/redis";
 import { badLogin, clientId, loginFrom } from "@/lib/request";
@@ -15,7 +15,7 @@ export async function GET(req: Request, ctx: { params: Promise<{ login: string }
   const format: CardFormat = params.get("format") === "wide" ? "wide" : "story";
   const who = await viewer(req);
 
-  const record = await publicRecord(login).catch(() => null);
+  const record = await loadRecord(login).catch(() => null);
   const stats = record ? statsForViewer(record, who?.login ?? null) : null;
   if (!stats) {
     return NextResponse.json(

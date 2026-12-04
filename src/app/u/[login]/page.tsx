@@ -5,14 +5,14 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInButton } from "@/components/masthead";
 import { AlbumView } from "@/components/album/album-view";
-import { hasLiked, isFresh, publicRecord, statsForViewer } from "@/lib/album";
+import { hasLiked, isFresh, getRecord, statsForViewer } from "@/lib/album";
 import type { Payload } from "@/components/album/album-view";
 import { liner } from "@/lib/liner";
 import { normalizeLogin, SEASON } from "@/lib/season";
 
 async function publicStats(login: string) {
   await connection();
-  const record = await publicRecord(login).catch(() => null);
+  const record = await getRecord(login).catch(() => null);
   return record ? statsForViewer(record, null) : null;
 }
 
@@ -62,7 +62,7 @@ async function Loader({
   const login = normalizeLogin((await params).login);
   if (!login) notFound();
   await connection();
-  const [record, session] = await Promise.all([publicRecord(login).catch(() => null), currentSession()]);
+  const [record, session] = await Promise.all([getRecord(login).catch(() => null), currentSession()]);
   const viewer = session?.login ?? null;
   const stats = record ? statsForViewer(record, viewer) : null;
   const ownerNeedsOwnCopy = viewer === login && !record?.ownerStats;
