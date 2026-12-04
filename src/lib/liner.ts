@@ -14,6 +14,8 @@ export type Track = {
   length: number;
   contributions: number;
   unreleased: boolean;
+  feat: string | null;
+  fromCommit: boolean;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -60,9 +62,11 @@ export function tracklist(stats: AlbumStats, score: Score): Track[] {
   return groups.map((g, i) => {
     const ratio = g.contributions / max;
     const bucket = g.unreleased ? "unreleased" : ratio >= 0.85 ? "peak" : ratio >= 0.5 ? "busy" : ratio >= 0.15 ? "steady" : "quiet";
+    const period = g.unreleased ? null : stats.periods?.[i];
     let title = pick(TITLES[bucket], r);
     for (let tries = 0; used.has(title) && tries < 8; tries++) title = pick(TITLES[bucket], r);
     used.add(title);
+    if (period?.title) title = period.title;
     return {
       side: i < 3 ? "A" : "B",
       number: (i % 3) + 1,
@@ -74,6 +78,8 @@ export function tracklist(stats: AlbumStats, score: Score): Track[] {
       length: (g.endBar - g.startBar) * score.barSeconds,
       contributions: g.contributions,
       unreleased: g.unreleased,
+      feat: period?.repo ?? null,
+      fromCommit: Boolean(period?.title),
     };
   });
 }

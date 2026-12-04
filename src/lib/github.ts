@@ -49,6 +49,7 @@ export type RawCommit = {
   message: string;
   additions: number;
   deletions: number;
+  repo?: string;
 };
 
 const PROFILE_QUERY = `
@@ -161,11 +162,14 @@ async function fetchHistory(
   to: string,
   token: string,
 ): Promise<RawCommit[]> {
-  const collect = (data: Record<string, History>) =>
-    Object.values(data).flatMap((r) => r?.defaultBranchRef?.target?.history?.nodes ?? []);
+  const collect = (data: Record<string, History>, names: string[]) =>
+    Object.entries(data).flatMap(([alias, r]) =>
+      (r?.defaultBranchRef?.target?.history?.nodes ?? []).map((c) => ({ ...c, repo: names[Number(alias.slice(1))] })),
+    );
+  const all = targets.map((t) => t.name);
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      return collect(await graphql<Record<string, History>>(historyQuery(targets, 100), { id, from, to }, token));
+      return collect(await graphql<Record<string, History>>(historyQuery(targets, 100), { id, from, to }, token), all);
     } catch (err) {
       if (err instanceof GitHubError && err.kind === "rate-limited") throw err;
     }
@@ -173,5 +177,5 @@ async function fetchHistory(
   const settled = await Promise.allSettled(
     targets.map((t) => graphql<Record<string, History>>(historyQuery([t], 50), { id, from, to }, token)),
   );
-  return settled.flatMap((r) => (r.status === "fulfilled" ? collect(r.value) : []));
+  return settled.flatMap((r, i) => (r.status === "fulfilled" ? collect(r.value, [targets[i].name]) : []));
 }

@@ -72,8 +72,9 @@ export function TracklistFile({
                       <span
                         className={current === i ? "text-accent" : "text-fg"}
                       >
-                        {t.title}
+                        {t.fromCommit ? `"${t.title}"` : t.title}
                       </span>
+                      {t.feat && <span className="text-type"> feat. {t.feat}</span>}
                       <span className="text-dim">
                         {"  "}
                         {t.months},{" "}

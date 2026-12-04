@@ -62,6 +62,7 @@ export type AlbumStats = {
   streak: { longest: number; longestEnd: string | null };
   busiestDay: { date: string; count: number } | null;
   activeDays: number;
+  periods?: { title: string | null; repo: string | null; commits: number }[];
 };
 
 export type AlbumSummary = {

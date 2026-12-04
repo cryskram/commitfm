@@ -42,6 +42,52 @@ function safeTimeZone(tz: string | undefined) {
   }
 }
 
+
+const FUN = /\b(again|finally|oops|wip|please|pls|maybe|hopefully|works|typo|revert|hack|temp|why|idk|lol|ugh|actually|for real|this time|try|magic|cursed|somehow|probably|sorry|forgot|oh no|whoops|yolo|tiny|big|massive|final)\b/i;
+
+function cleanSubject(message: string) {
+  return message
+    .split("\n")[0]
+    .replace(/^[a-z]+(\([^)]*\))?!?:\s*/i, "")
+    .replace(/\s*\(#\d+\)\s*$/, "")
+    .replace(/[.\s]+$/, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function trackTitle(subjects: string[], taken: Set<string>, seed: string) {
+  let best: { text: string; score: number } | null = null;
+  for (const raw of subjects) {
+    const text = cleanSubject(raw);
+    const words = text.split(" ").length;
+    if (text.length < 4 || text.length > 34 || taken.has(text.toLowerCase())) continue;
+    if (/^merge\b|^bump [\w@/.-]+ from|^v?\d+\.\d+/i.test(text) || /[/\\]\w+\.\w{1,4}\b/.test(text)) continue;
+    let score = 0;
+    if (FUN.test(text)) score += 3;
+    if (words >= 2 && words <= 5) score += 2;
+    if (text === text.toLowerCase()) score += 1;
+    if (/^(release|publish|version|bump)\b|\bv?\d+\.\d+(\.\d+)?(-[\w.]+)?\b/i.test(text)) score -= 4;
+    score += (hash(`${seed}:${text}`) % 100) / 1000;
+    if (!best || score > best.score) best = { text, score };
+  }
+  if (best) taken.add(best.text.toLowerCase());
+  return best?.text ?? null;
+}
+
+function hash(input: string) {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+function localMonth(iso: string, timeZone: string) {
+  const m = new Intl.DateTimeFormat("en-US", { timeZone, month: "numeric" }).format(new Date(iso));
+  return Number(m) - 1;
+}
+
 export function buildStats(input: {
   user: RawProfile;
   commits: RawCommit[];
@@ -148,6 +194,19 @@ export function buildStats(input: {
   }
   const topWords = [...words.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
 
+  const buckets = Array.from({ length: 6 }, () => ({ subjects: [] as string[], repos: new Map<string, number>() }));
+  for (const c of commits) {
+    const b = buckets[Math.min(5, Math.floor(localMonth(c.committedDate, timeZone) / 2))];
+    b.subjects.push(c.message);
+    if (c.repo) b.repos.set(c.repo, (b.repos.get(c.repo) ?? 0) + 1);
+  }
+  const taken = new Set<string>();
+  const periods = buckets.map((b, i) => ({
+    title: trackTitle(b.subjects, taken, `${user.login}:${i}`),
+    repo: [...b.repos.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null,
+    commits: b.subjects.length,
+  }));
+
   return {
     version: 1,
     login: user.login,
@@ -183,6 +242,7 @@ export function buildStats(input: {
       shortest: shortest ? shortest.slice(0, 80) : null,
       latest,
     },
+    periods,
     streak: { longest, longestEnd },
     busiestDay,
     activeDays,
