@@ -18,8 +18,10 @@ export function usePlayer(score: Score | null, onFirstPlay?: () => void) {
   useEffect(() => {
     if (state !== "playing") return;
     let frame = 0;
-    const tick = () => {
-      if (player.current) {
+    let last = 0;
+    const tick = (now: number) => {
+      if (player.current && now - last > 80) {
+        last = now;
         setSeconds(player.current.seconds);
         setLevels(player.current.levels());
       }

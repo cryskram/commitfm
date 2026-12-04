@@ -41,9 +41,11 @@ export function Vinyl({
   const canvas = useRef<HTMLCanvasElement>(null);
   const live = useRef({ calendar, accent, label, sublabel, playing, activeBar, activeStep, level });
   const spin = useRef({ angle: 0, velocity: 0, dragging: false, last: 0, arm: 0, travel: 0, downAt: 0 });
+  const wake = useRef<() => void>(() => {});
 
   useEffect(() => {
     live.current = { calendar, accent, label, sublabel, playing, activeBar, activeStep, level };
+    wake.current();
   }, [calendar, accent, label, sublabel, playing, activeBar, activeStep, level]);
 
   useEffect(() => {
@@ -55,6 +57,16 @@ export function Vinyl({
     const family = getComputedStyle(el).fontFamily || "ui-monospace, monospace";
     let frame = 0;
     let last = performance.now();
+    let running = false;
+    let visible = true;
+
+    const start = () => {
+      if (running || !visible || document.hidden) return;
+      running = true;
+      last = performance.now();
+      frame = requestAnimationFrame(draw);
+    };
+    wake.current = start;
 
     const resize = () => {
       const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -62,9 +74,20 @@ export function Vinyl({
       el.height = Math.floor(el.clientHeight * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
-    resize();
-    const observer = new ResizeObserver(resize);
+    const observer = new ResizeObserver(() => {
+      resize();
+      start();
+    });
     observer.observe(el);
+    const seen = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) start();
+    });
+    seen.observe(el);
+    const onVisibility = () => {
+      if (!document.hidden) start();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
 
     const draw = (now: number) => {
       const dt = Math.min(0.05, (now - last) / 1000);
@@ -235,12 +258,26 @@ export function Vinyl({
         ctx.fill();
       }
 
+      const settled =
+        !s.playing &&
+        !st.dragging &&
+        Math.abs(st.velocity) < 0.002 &&
+        Math.abs(st.arm - (s.activeBar >= 0 ? 1 : 0)) < 0.002 &&
+        (reduced || !idle);
+      if (!visible || document.hidden || settled) {
+        running = false;
+        return;
+      }
       frame = requestAnimationFrame(draw);
     };
-    frame = requestAnimationFrame(draw);
+    resize();
+    start();
     return () => {
       cancelAnimationFrame(frame);
+      running = false;
       observer.disconnect();
+      seen.disconnect();
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [secondsPerTurn, idle]);
 
@@ -269,6 +306,7 @@ export function Vinyl({
         spin.current.velocity = 0;
         spin.current.travel = 0;
         spin.current.downAt = performance.now();
+        wake.current();
       }}
       onPointerMove={(e) => {
         const st = spin.current;
