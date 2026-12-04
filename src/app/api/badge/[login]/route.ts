@@ -1,13 +1,12 @@
 import { shareCard } from "@/lib/share-card";
-import { clientId } from "@/lib/request";
 import { normalizeLogin, SEASON } from "@/lib/season";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const FONT = "'JetBrains Mono','SFMono-Regular',ui-monospace,Menlo,Consolas,monospace";
 
-export async function GET(req: Request, ctx: { params: Promise<{ login: string }> }) {
+export async function GET(_req: Request, ctx: { params: Promise<{ login: string }> }) {
   const login = normalizeLogin((await ctx.params).login);
-  const card = login ? await shareCard(login, `badge:${clientId(req)}`) : null;
+  const card = login ? await shareCard(login) : null;
   const accent = card?.accent ?? "#ff5fa2";
   const calendar = card?.stats.calendar ?? Array.from({ length: 53 * 7 }, (_, i) => ((i * 7) % 5) - 1);
   const weeks = Array.from({ length: Math.floor(calendar.length / 7) }, (_, w) =>
@@ -43,8 +42,8 @@ export async function GET(req: Request, ctx: { params: Promise<{ login: string }
     })
     .join("");
 
-  const persona = esc(card?.meta.persona.name ?? "Your year in code");
-  const tagline = esc(card?.meta.persona.tagline ?? "spin it on commitfm.vercel.app");
+  const persona = esc(card?.meta.persona.name ?? "Your year in code, on vinyl");
+  const tagline = esc(card?.meta.persona.tagline ?? (login ? `no record yet: open commitfm.vercel.app/@${login} to spin it` : "spin yours on commitfm.vercel.app"));
   const tier = esc(card ? `${card.meta.power.tier} ${card.meta.power.score}/100` : "commitFM");
   const genre = esc(card?.meta.genre.label ?? "on vinyl");
   const sound = esc(card ? `${card.meta.score.keyName}  ${card.meta.score.bpm} bpm` : "");
@@ -76,7 +75,7 @@ ${cells}
   return new Response(svg, {
     headers: {
       "content-type": "image/svg+xml; charset=utf-8",
-      "cache-control": card ? "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" : "public, max-age=60",
+      "cache-control": card ? "public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400" : "public, max-age=300",
     },
   });
 }

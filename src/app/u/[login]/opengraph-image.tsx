@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
-import { headers } from "next/headers";
-import { loadRecord, pressAlbum, statsForViewer } from "@/lib/album";
+import { connection } from "next/server";
+import { loadRecord, statsForViewer } from "@/lib/album";
 import { CARD_SIZE, renderCard } from "@/lib/card";
 import { normalizeLogin, SEASON } from "@/lib/season";
 
@@ -9,14 +9,9 @@ export const size = CARD_SIZE.wide;
 export const contentType = "image/png";
 
 async function statsFor(login: string) {
+  await connection();
   const record = await loadRecord(login).catch(() => null);
-  const cached = record ? statsForViewer(record, null) : null;
-  if (cached || record?.visibility === "hidden") return cached;
-  const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || "og";
-  return pressAlbum({ login, viewer: null, clientId: `og:${ip}` })
-    .then((r) => r.stats)
-    .catch(() => null);
+  return record ? statsForViewer(record, null) : null;
 }
 
 export default async function Image({ params }: { params: Promise<{ login: string }> }) {

@@ -1,21 +1,15 @@
-import { loadRecord, pressAlbum, statsForViewer, summarize } from "./album";
+import { loadRecord, statsForViewer, summarize } from "./album";
 import { genreFor } from "./genre";
 import { ACCENTS } from "./palette";
 import { liner } from "./liner";
 
-export async function shareCard(login: string, clientId?: string) {
+export async function shareCard(login: string) {
   const record = await loadRecord(login).catch(() => null);
-  let stats = record ? statsForViewer(record, null) : null;
-  if (!stats && clientId && record?.visibility !== "hidden") {
-    stats = await pressAlbum({ login, viewer: null, clientId })
-      .then((r) => r.stats)
-      .catch(() => null);
-  }
+  const stats = record ? statsForViewer(record, null) : null;
   if (!stats) return null;
-  const meta = liner(stats);
   return {
     stats,
-    meta,
+    meta: liner(stats),
     summary: summarize(stats),
     accent: ACCENTS[genreFor(stats).preset].accent,
     login: stats.login,
