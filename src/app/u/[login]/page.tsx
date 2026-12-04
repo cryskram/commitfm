@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { currentSession } from "@/auth";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInButton } from "@/components/masthead";
@@ -59,11 +60,12 @@ async function Loader({
 }) {
   const login = normalizeLogin((await params).login);
   if (!login) notFound();
-  const initial = await publicStats(login);
+  const [initial, session] = await Promise.all([publicStats(login), currentSession()]);
   return (
     <AlbumView
       login={login}
       initial={initial}
+      viewer={session?.login ?? null}
       signIn={
         <SignInButton
           redirectTo={`/@${login}`}

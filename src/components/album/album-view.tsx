@@ -59,7 +59,7 @@ async function requestAlbum(login: string, force: boolean): Promise<Payload | Fa
   }
 }
 
-export function AlbumView({ login, initial, signIn }: { login: string; initial: AlbumStats | null; signIn: ReactNode }) {
+export function AlbumView({ login, initial, viewer, signIn }: { login: string; initial: AlbumStats | null; viewer: string | null; signIn: ReactNode }) {
   const [data, setData] = useState<Payload | null>(null);
   const [failure, setFailure] = useState<Failure | null>(null);
   const stats = data?.stats ?? initial;
@@ -90,8 +90,9 @@ export function AlbumView({ login, initial, signIn }: { login: string; initial: 
     void requestAlbum(login, false).then(settle);
   };
 
-  if (!stats) return <Pending login={login} failure={failure} signIn={signIn} onRetry={retry} />;
-  return <Workbench login={login} stats={stats} data={data} onRepress={repress} signIn={signIn} />;
+  const account = <Account login={data?.viewerLogin ?? viewer} signIn={signIn} />;
+  if (!stats) return <Pending login={login} failure={failure} account={account} onRetry={retry} />;
+  return <Workbench login={login} stats={stats} data={data} onRepress={repress} account={account} signedIn={Boolean(data?.viewerLogin ?? viewer)} />;
 }
 
 function Terminal({
@@ -163,7 +164,18 @@ function Terminal({
   );
 }
 
-function Pending({ login, failure, signIn, onRetry }: { login: string; failure: Failure | null; signIn: ReactNode; onRetry: () => void }) {
+function Account({ login, signIn }: { login: string | null; signIn: ReactNode }) {
+  if (login) {
+    return (
+      <a href={`/@${login}`} className="text-str hover:underline" title="Your record">
+        @{login}
+      </a>
+    );
+  }
+  return <span id="signin-slot">{signIn}</span>;
+}
+
+function Pending({ login, failure, account, onRetry }: { login: string; failure: Failure | null; account: ReactNode; onRetry: () => void }) {
   const router = useRouter();
   const lines: Line[] = [
     { tone: "in", text: `commitfm spin @${login}` },
@@ -180,7 +192,7 @@ function Pending({ login, failure, signIn, onRetry }: { login: string; failure: 
   ];
   return (
     <div className="flex min-h-dvh flex-col">
-      <TitleBar path={`~/records/@${login}/${SEASON}.mix`} right={<span id="signin-slot">{signIn}</span>} />
+      <TitleBar path={`~/records/@${login}/${SEASON}.mix`} right={account} />
       <main className="flex flex-1 flex-col">
         <div className="relative min-h-[22rem] flex-1 bg-bg">
           <div className="absolute inset-0 px-4 py-6">
@@ -265,13 +277,15 @@ function Workbench({
   stats,
   data,
   onRepress,
-  signIn,
+  account,
+  signedIn,
 }: {
   login: string;
   stats: AlbumStats;
   data: Payload | null;
   onRepress: () => Promise<void>;
-  signIn: ReactNode;
+  account: ReactNode;
+  signedIn: boolean;
 }) {
   const router = useRouter();
   const meta = useMemo(() => liner(stats), [stats]);
@@ -549,15 +563,7 @@ function Workbench({
       <TitleBar
         path={`~/records/@${login}/${SEASON}.mix`}
         onPalette={() => setPalette(true)}
-        right={
-          data?.viewerLogin ? (
-            <a href={`/@${data.viewerLogin}`} className="text-str hover:underline">
-              @{data.viewerLogin}
-            </a>
-          ) : (
-            <span id="signin-slot">{signIn}</span>
-          )
-        }
+        right={account}
       />
 
       <div className="grid flex-1 lg:grid-cols-[14rem_minmax(0,1fr)]">
@@ -622,7 +628,7 @@ function Workbench({
             lines={lines}
             onPress={pressOther}
             footer={
-              !data?.viewerLogin && data ? (
+              !signedIn && data ? (
                 <p className="border-t border-line px-4 py-2 text-[0.75rem] text-dim">
                   <span className="text-num">hint:</span> is this your record? sign in (read-only) to add private
                   contributions and choose who can listen.
