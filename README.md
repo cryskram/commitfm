@@ -63,7 +63,8 @@ Everything is deterministic: no randomness, no AI audio model, and no audio rend
 - Only the record page (`POST /api/album/:login`) ever calls GitHub. Cards, the profile header and link previews render records that already exist and fall back to a placeholder, so guessing usernames in image URLs costs nothing.
 - New signed-out records are limited per IP (12 an hour) and by a global hourly budget. Signed-in owners use their own token.
 - Records live in MongoDB with Redis as a read-through cache (one hour). Saves update MongoDB and refresh the Redis copy in the same step. Without MongoDB, Redis stores records; without both, memory does.
-- Besides caching records, Redis holds rate limits, the in-progress lock and likes. Plays are counted in MongoDB with an in-memory limit.
+- Besides caching records, Redis holds rate limits and the in-progress lock. Both fall back to memory if Redis errors or runs out of quota, so swapping or wiping Redis loses nothing important.
+- Likes live in MongoDB (a `likes` collection with one document per listener), and plays are counted in MongoDB with an in-memory limit.
 - State-changing requests are rejected unless they come from commitFM itself.
 - All limits fall back to an in-memory window when Redis is not configured.
 
