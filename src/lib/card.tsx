@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { ReactNode } from "react";
 import type { AlbumStats } from "./types";
 import { formatTime, liner } from "./liner";
+import { highlights } from "./persona";
 import { ACCENTS } from "./palette";
 import { SITE_URL } from "./season";
 import { hashString } from "./sound/score";
@@ -21,27 +22,75 @@ const fonts = Promise.all(
 
 const C = {
   bg: "#0f0d18",
-  sleeveDark: "#15121f",
+  sleeve: "#15121f",
   line: "#2b2540",
   fg: "#e4def5",
   dim: "#948cb3",
   paper: "#efe9fb",
+  amber: "#ffb86b",
+  violet: "#b9a1ff",
+  lime: "#c6f36b",
 };
 
 const n = (v: number) => v.toLocaleString("en-US");
+const hh = (h: number | null) => (h === null ? "--:--" : `${String(h).padStart(2, "0")}:00`);
 
 function Box({ children, style }: { children?: ReactNode; style?: React.CSSProperties }) {
   return <div style={{ display: "flex", ...style }}>{children}</div>;
+}
+
+function Waveform({ calendar, width, height, color }: { calendar: number[]; width: number; height: number; color: string }) {
+  const raw = calendar.map((v) => Math.max(0, v));
+  const smooth = raw.map((_, i) => {
+    let sum = 0;
+    let count = 0;
+    for (let k = -2; k <= 2; k++) {
+      const v = raw[i + k];
+      if (v !== undefined) {
+        sum += v;
+        count++;
+      }
+    }
+    return sum / count;
+  });
+  const max = Math.max(1, ...smooth);
+  const mid = height / 2;
+  const step = width / Math.max(1, smooth.length - 1);
+  const amp = (v: number) => 1.5 + Math.sqrt(v / max) * (mid - 3);
+  const top = smooth.map((v, i) => `${(i * step).toFixed(1)},${(mid - amp(v)).toFixed(1)}`);
+  const bottom = smooth.map((v, i) => `${(i * step).toFixed(1)},${(mid + amp(v)).toFixed(1)}`).reverse();
+  const today = calendar.findIndex((v) => v < 0);
+  const cut = today > 0 ? today * step : width;
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
+      <defs>
+        <linearGradient id="wave" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="1" />
+          <stop offset="0.5" stopColor={color} stopOpacity="0.55" />
+          <stop offset="1" stopColor={color} stopOpacity="1" />
+        </linearGradient>
+      </defs>
+      <line x1="0" y1={mid} x2={width} y2={mid} stroke={color} strokeOpacity="0.35" strokeWidth="1.5" />
+      <polygon points={[...top, ...bottom].join(" ")} fill="url(#wave)" />
+      {cut < width && <rect x={cut} y="0" width={width - cut} height={height} fill={C.sleeve} fillOpacity="0.7" />}
+    </svg>
+  );
 }
 
 function Vinyl({ weeks, accent, size }: { weeks: number[]; accent: string; size: number }) {
   const max = Math.max(1, ...weeks);
   const c = size / 2;
   const outer = size * 0.49;
-  const inner = size * 0.16;
+  const inner = size * 0.165;
   const gap = (outer - inner) / Math.max(1, weeks.length);
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+      <defs>
+        <radialGradient id="sheen" cx="0.3" cy="0.25" r="0.8">
+          <stop offset="0" stopColor="#ffffff" stopOpacity="0.16" />
+          <stop offset="0.45" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+      </defs>
       <circle cx={c} cy={c} r={outer + size * 0.01} fill="#07060b" />
       {weeks.map((v, i) => (
         <circle
@@ -55,9 +104,11 @@ function Vinyl({ weeks, accent, size }: { weeks: number[]; accent: string; size:
           strokeWidth={gap * 0.72}
         />
       ))}
+      <circle cx={c} cy={c} r={outer + size * 0.01} fill="url(#sheen)" />
       <circle cx={c} cy={c} r={inner} fill={accent} />
-      <circle cx={c} cy={c} r={inner * 0.72} fill="none" stroke={C.bg} strokeOpacity={0.3} strokeWidth={2} />
-      <circle cx={c} cy={c} r={size * 0.012} fill={C.bg} />
+      <circle cx={c} cy={c} r={inner * 0.78} fill="none" stroke={C.bg} strokeOpacity={0.25} strokeWidth={2} />
+      <circle cx={c} cy={c} r={inner * 0.5} fill="none" stroke={C.bg} strokeOpacity={0.15} strokeWidth={1.5} />
+      <circle cx={c} cy={c} r={size * 0.013} fill={C.bg} />
     </svg>
   );
 }
@@ -70,16 +121,6 @@ function Barcode({ weeks, height, width, color }: { weeks: number[]; height: num
       {weeks.map((v, i) => (
         <div key={i} style={{ width: Math.max(1, unit * (1 + Math.round((v / max) * 3))), height: v > 0 ? height : height * 0.82, background: color }} />
       ))}
-    </Box>
-  );
-}
-
-function Leader({ left, right, size, color, dots }: { left: string; right: string; size: number; color: string; dots: string }) {
-  return (
-    <Box style={{ fontSize: size, color, alignItems: "flex-end", gap: 10 }}>
-      <span>{left}</span>
-      <span style={{ flex: 1, color: dots, overflow: "hidden", whiteSpace: "nowrap" }}>{"·".repeat(80)}</span>
-      <span>{right}</span>
     </Box>
   );
 }
@@ -99,11 +140,34 @@ function Sticker({ tier, score, accent, size }: { tier: string; score: number; a
         justifyContent: "center",
         transform: "rotate(-14deg)",
         border: `${Math.round(size * 0.035)}px solid ${accent}`,
+        boxShadow: "0 10px 30px rgba(0,0,0,0.45)",
       }}
     >
       <span style={{ fontSize: size * 0.15, fontFamily: "MonoBold" }}>{a}</span>
       <span style={{ fontSize: size * 0.12, fontFamily: "MonoBold" }}>{rest.join(" ")}</span>
       <span style={{ fontSize: size * 0.09, marginTop: size * 0.02 }}>{`${score}/100`}</span>
+    </Box>
+  );
+}
+
+function Spec({ items, valueSize, labelSize, accent }: { items: [string, string][]; valueSize: number; labelSize: number; accent: string }) {
+  return (
+    <Box style={{ borderTop: `2px solid ${C.line}`, borderBottom: `2px solid ${C.line}` }}>
+      {items.map(([label, value], i) => (
+        <Box
+          key={label}
+          style={{
+            flex: 1,
+            flexDirection: "column",
+            gap: 6,
+            padding: `${valueSize * 0.35}px ${valueSize * 0.4}px`,
+            borderLeft: i === 0 ? "none" : `2px solid ${C.line}`,
+          }}
+        >
+          <span style={{ fontSize: labelSize, color: C.dim }}>{label}</span>
+          <span style={{ fontFamily: "Wide", fontSize: Math.min(valueSize, Math.floor((valueSize * 5.6) / Math.max(5, value.length))), color: i === 0 ? accent : C.fg }}>{value}</span>
+        </Box>
+      ))}
     </Box>
   );
 }
@@ -114,9 +178,14 @@ function titleLines(name: string) {
   return [words.slice(0, -1).join(" "), words[words.length - 1]];
 }
 
+function clip(text: string, max: number) {
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
 export async function renderCard(stats: AlbumStats, format: CardFormat) {
   const [mono, monoBold, wide] = await fonts;
   const meta = liner(stats);
+  const h = highlights(stats);
   const { accent } = ACCENTS[meta.genre.preset];
   const weeks = Array.from({ length: Math.floor(stats.calendar.length / 7) }, (_, i) =>
     stats.calendar.slice(i * 7, i * 7 + 7).reduce((s, v) => s + Math.max(0, v), 0),
@@ -126,96 +195,96 @@ export async function renderCard(stats: AlbumStats, format: CardFormat) {
   const lines = titleLines(meta.persona.name);
   const longest = Math.max(...lines.map((l) => l.length));
   const size = CARD_SIZE[format];
+  const spec: [string, string][] = [
+    ["contributions", n(stats.totals.contributions)],
+    ["streak", `${stats.streak.longest}d`],
+    ["peak hour", hh(h.peakHour)],
+    ["top language", stats.languages[0]?.name ?? "none"],
+  ];
+  const trackTitle = (t: (typeof meta.tracks)[number], max: number) => clip(t.fromCommit ? `"${t.title}"` : t.title, max);
 
-  const sleeveBg = `linear-gradient(150deg, ${accent} 0%, ${accent} 38%, ${C.sleeveDark} 38.2%, ${C.sleeveDark} 100%)`;
+  const sleeve = (w: number, pad: number, titleMax: number, waveH: number) => (
+    <Box
+      style={{
+        width: w,
+        height: w,
+        background: C.sleeve,
+        flexDirection: "column",
+        justifyContent: "space-between",
+        padding: pad,
+        border: `2px solid ${C.line}`,
+        boxShadow: "0 40px 80px rgba(0,0,0,0.65)",
+        position: "relative",
+      }}
+    >
+      <Box style={{ position: "absolute", left: 0, top: 0, width: w, height: w * 0.62, background: `linear-gradient(180deg, ${accent}33 0%, ${accent}00 100%)` }} />
+      <Box style={{ flexDirection: "column", fontSize: pad * 0.5, fontFamily: "MonoBold", color: accent }}>
+        <span>commitFM records</span>
+        <span style={{ fontFamily: "Mono", fontSize: pad * 0.42, color: C.dim }}>{`${catalog}  side a/b`}</span>
+      </Box>
+      <Box style={{ marginLeft: -pad + 2, marginRight: -pad + 2 }}>
+        <Waveform calendar={stats.calendar} width={w - 4} height={waveH} color={accent} />
+      </Box>
+      <Box style={{ flexDirection: "column" }}>
+        {lines.map((l) => (
+          <span key={l} style={{ fontFamily: "Wide", fontSize: Math.min(titleMax, Math.floor((w - pad * 2) / (longest * 0.82))), lineHeight: 1.02, color: C.fg }}>
+            {l}
+          </span>
+        ))}
+        <Box style={{ justifyContent: "space-between", alignItems: "flex-end", marginTop: pad * 0.4, fontSize: pad * 0.55 }}>
+          <span style={{ fontFamily: "MonoBold" }}>{`@${stats.login}`}</span>
+          <span style={{ color: accent }}>{`${stats.year}`}</span>
+        </Box>
+      </Box>
+    </Box>
+  );
 
   const body =
     format === "story" ? (
-      <Box style={{ width: "100%", height: "100%", flexDirection: "column", background: C.bg, color: C.fg, fontFamily: "Mono" }}>
-        <Box style={{ position: "relative", width: 1080, height: 1000 }}>
-          <Box style={{ position: "absolute", left: 470, top: 130, width: 740, height: 740 }}>
-            <Vinyl weeks={weeks} accent={accent} size={740} />
+      <Box style={{ width: "100%", height: "100%", flexDirection: "column", background: C.bg, color: C.fg, fontFamily: "Mono", position: "relative" }}>
+        <Box style={{ position: "absolute", left: 300, top: 0, width: 900, height: 1000, background: `radial-gradient(circle at 60% 50%, ${accent}40 0%, ${accent}00 60%)` }} />
+        <Box style={{ position: "relative", width: 1080, height: 1010 }}>
+          <Box style={{ position: "absolute", left: 470, top: 125, width: 760, height: 760 }}>
+            <Vinyl weeks={weeks} accent={accent} size={760} />
           </Box>
-          <Box
-            style={{
-              position: "absolute",
-              left: 56,
-              top: 110,
-              width: 780,
-              height: 780,
-              background: sleeveBg,
-              flexDirection: "column",
-              justifyContent: "space-between",
-              padding: 52,
-              boxShadow: "0 30px 60px rgba(0,0,0,0.6)",
-            }}
-          >
-            <Box style={{ justifyContent: "space-between", alignItems: "flex-start", color: C.bg }}>
-              <Box style={{ flexDirection: "column", fontSize: 26, fontFamily: "MonoBold" }}>
-                <span>commitFM records</span>
-                <span style={{ fontFamily: "Mono", fontSize: 22 }}>{catalog}</span>
-              </Box>
-            </Box>
-            <Box style={{ flexDirection: "column" }}>
-              {lines.map((l) => (
-                <span key={l} style={{ fontFamily: "Wide", fontSize: Math.min(92, Math.floor(700 / (longest * 0.82))), lineHeight: 1.02, color: C.fg }}>
-                  {l}
-                </span>
-              ))}
-              <span style={{ fontSize: 28, color: C.dim, marginTop: 18 }}>{meta.persona.tagline}</span>
-            </Box>
-            <Box style={{ justifyContent: "space-between", alignItems: "flex-end", fontSize: 30 }}>
-              <span style={{ fontFamily: "MonoBold" }}>{`@${stats.login}`}</span>
-              <span style={{ color: accent }}>{`${stats.year}`}</span>
-            </Box>
-          </Box>
-          <Box style={{ position: "absolute", left: 700, top: 54 }}>
+          <Box style={{ position: "absolute", left: 56, top: 110 }}>{sleeve(790, 52, 92, 250)}</Box>
+          <Box style={{ position: "absolute", left: 712, top: 50 }}>
             <Sticker tier={meta.power.tier} score={meta.power.score} accent={accent} size={190} />
           </Box>
         </Box>
 
-        <Box style={{ flexDirection: "column", padding: "0 56px", gap: 30, flex: 1 }}>
-          <Box style={{ justifyContent: "space-between", alignItems: "flex-end", borderBottom: `2px solid ${C.line}`, paddingBottom: 16 }}>
-            <span style={{ fontFamily: "MonoBold", fontSize: 30, color: accent }}>{meta.genre.label}</span>
-            <span style={{ fontSize: 26, color: C.dim }}>{`${meta.score.keyName}  ${meta.score.bpm} bpm  ${formatTime(meta.score.duration)}`}</span>
+        <Box style={{ flexDirection: "column", padding: "0 56px", gap: 28, flex: 1 }}>
+          <Box style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
+            <Box style={{ flexDirection: "column", gap: 6 }}>
+              <span style={{ fontFamily: "MonoBold", fontSize: 32, color: accent }}>{meta.genre.label}</span>
+              <span style={{ fontSize: 24, color: C.dim }}>{meta.persona.tagline}</span>
+            </Box>
+            <span style={{ fontSize: 26, color: C.dim }}>{`${meta.score.keyName}  ${meta.score.bpm}bpm  ${formatTime(meta.score.duration)}`}</span>
           </Box>
 
-          <Box style={{ gap: 48 }}>
-            {(["A", "B"] as const).map((side) => (
-              <Box key={side} style={{ flex: 1, flexDirection: "column", gap: 14 }}>
-                <span style={{ fontSize: 24, color: C.dim }}>{`side ${side.toLowerCase()}`}</span>
-                {meta.tracks
-                  .filter((t) => t.side === side)
-                  .map((t) => (
-                    <Leader
-                      key={t.title}
-                      left={`${t.side}${t.number} ${t.title}`}
-                      right={t.unreleased ? "soon" : n(t.contributions)}
-                      size={27}
-                      color={t.unreleased ? C.dim : C.fg}
-                      dots={C.line}
-                    />
-                  ))}
-              </Box>
-            ))}
-          </Box>
+          <Spec items={spec} valueSize={44} labelSize={20} accent={accent} />
 
-          <Box style={{ flexDirection: "column", gap: 10, fontSize: 24 }}>
-            {meta.credits.slice(0, 8).map((c) => (
-              <Box key={c.role} style={{ gap: 16 }}>
-                <span style={{ color: accent, width: 290 }}>{c.role.toLowerCase()}</span>
-                <span style={{ flex: 1, color: C.dim }}>{c.credit}</span>
+          <Box style={{ flexDirection: "column", gap: 16 }}>
+            {meta.tracks.map((t) => (
+              <Box key={`${t.side}${t.number}`} style={{ alignItems: "baseline", gap: 18, fontSize: 27, color: t.unreleased ? C.dim : C.fg }}>
+                <span style={{ color: C.dim, width: 46 }}>{`${t.side}${t.number}`}</span>
+                <Box style={{ flex: 1, flexDirection: "column" }}>
+                  <span>{trackTitle(t, 40)}</span>
+                  {t.feat && <span style={{ fontSize: 20, color: C.violet }}>{`feat. ${clip(t.feat, 34)}`}</span>}
+                </Box>
+                <span style={{ fontSize: 22, color: C.dim }}>{t.months}</span>
+                <span style={{ width: 92, textAlign: "right", color: t.unreleased ? C.dim : C.amber }}>{t.unreleased ? "soon" : n(t.contributions)}</span>
               </Box>
             ))}
           </Box>
 
           <Box style={{ marginTop: "auto", justifyContent: "space-between", alignItems: "flex-end", paddingBottom: 56 }}>
             <Box style={{ flexDirection: "column", gap: 10 }}>
-              <Barcode weeks={weeks} height={90} width={420} color={C.fg} />
+              <Barcode weeks={weeks} height={80} width={380} color={C.fg} />
               <span style={{ fontSize: 20, color: C.dim }}>{`${catalog}  ${n(stats.totals.contributions)} contributions`}</span>
             </Box>
             <Box style={{ flexDirection: "column", alignItems: "flex-end", gap: 6 }}>
-              <Box style={{ fontFamily: "MonoBold", fontSize: 34 }}>
+              <Box style={{ fontFamily: "MonoBold", fontSize: 36 }}>
                 <span>commit</span>
                 <span style={{ color: "#ff5fa2" }}>FM</span>
               </Box>
@@ -226,54 +295,36 @@ export async function renderCard(stats: AlbumStats, format: CardFormat) {
       </Box>
     ) : (
       <Box style={{ width: "100%", height: "100%", background: C.bg, color: C.fg, fontFamily: "Mono", position: "relative" }}>
-        <Box style={{ position: "absolute", left: 250, top: 60, width: 510, height: 510 }}>
-          <Vinyl weeks={weeks} accent={accent} size={510} />
+        <Box style={{ position: "absolute", left: 140, top: 0, width: 700, height: 630, background: `radial-gradient(circle at 60% 50%, ${accent}40 0%, ${accent}00 62%)` }} />
+        <Box style={{ position: "absolute", left: 262, top: 58, width: 514, height: 514 }}>
+          <Vinyl weeks={weeks} accent={accent} size={514} />
         </Box>
-        <Box
-          style={{
-            position: "absolute",
-            left: 40,
-            top: 40,
-            width: 550,
-            height: 550,
-            background: sleeveBg,
-            flexDirection: "column",
-            justifyContent: "space-between",
-            padding: 38,
-            boxShadow: "0 24px 50px rgba(0,0,0,0.6)",
-          }}
-        >
-          <Box style={{ flexDirection: "column", color: C.bg, fontSize: 20, fontFamily: "MonoBold" }}>
-            <span>commitFM records</span>
-            <span style={{ fontFamily: "Mono", fontSize: 17 }}>{catalog}</span>
-          </Box>
-          <Box style={{ flexDirection: "column" }}>
-            {lines.map((l) => (
-              <span key={l} style={{ fontFamily: "Wide", fontSize: Math.min(64, Math.floor(480 / (longest * 0.82))), lineHeight: 1.02 }}>
-                {l}
-              </span>
-            ))}
-          </Box>
-          <Box style={{ justifyContent: "space-between", fontSize: 22 }}>
-            <span style={{ fontFamily: "MonoBold" }}>{`@${stats.login}`}</span>
-            <span style={{ color: accent }}>{`${stats.year}`}</span>
-          </Box>
+        <Box style={{ position: "absolute", left: 40, top: 40 }}>{sleeve(550, 36, 62, 160)}</Box>
+        <Box style={{ position: "absolute", left: 502, top: 16 }}>
+          <Sticker tier={meta.power.tier} score={meta.power.score} accent={accent} size={128} />
         </Box>
-        <Box style={{ position: "absolute", left: 500, top: 18 }}>
-          <Sticker tier={meta.power.tier} score={meta.power.score} accent={accent} size={130} />
-        </Box>
-        <Box style={{ position: "absolute", left: 800, top: 48, width: 360, bottom: 40, flexDirection: "column", gap: 14 }}>
+        <Box style={{ position: "absolute", left: 812, top: 44, width: 352, bottom: 36, flexDirection: "column", gap: 12 }}>
           <span style={{ fontFamily: "MonoBold", fontSize: 22, color: accent }}>{meta.genre.label}</span>
-          <span style={{ fontSize: 18, color: C.dim }}>{meta.persona.tagline}</span>
-          <Box style={{ flexDirection: "column", gap: 8, marginTop: 8 }}>
+          <span style={{ fontSize: 16, color: C.dim }}>{`${meta.score.keyName}  ${meta.score.bpm}bpm  ${formatTime(meta.score.duration)}`}</span>
+          <Box style={{ flexDirection: "column", gap: 7, marginTop: 6 }}>
             {meta.tracks.map((t) => (
-              <Leader key={t.title} left={`${t.side}${t.number} ${t.title}`} right={t.unreleased ? "soon" : n(t.contributions)} size={18} color={t.unreleased ? C.dim : C.fg} dots={C.line} />
+              <Box key={`${t.side}${t.number}`} style={{ gap: 10, fontSize: 16, color: t.unreleased ? C.dim : C.fg }}>
+                <span style={{ color: C.dim, width: 26 }}>{`${t.side}${t.number}`}</span>
+                <span style={{ flex: 1 }}>{trackTitle(t, 30)}</span>
+              </Box>
             ))}
           </Box>
-          <Box style={{ marginTop: "auto", flexDirection: "column", gap: 8 }}>
-            <Barcode weeks={weeks} height={54} width={300} color={C.fg} />
-            <span style={{ fontSize: 15, color: C.dim }}>{url}</span>
+          <Box style={{ marginTop: "auto", gap: 18, fontSize: 15, color: C.dim }}>
+            <Box style={{ flexDirection: "column" }}>
+              <span>contributions</span>
+              <span style={{ fontFamily: "Wide", fontSize: 26, color: accent }}>{n(stats.totals.contributions)}</span>
+            </Box>
+            <Box style={{ flexDirection: "column" }}>
+              <span>streak</span>
+              <span style={{ fontFamily: "Wide", fontSize: 26, color: C.fg }}>{`${stats.streak.longest}d`}</span>
+            </Box>
           </Box>
+          <span style={{ fontSize: 14, color: C.dim }}>{url}</span>
         </Box>
       </Box>
     );
