@@ -1,3 +1,4 @@
+import "server-only";
 import { loadRecord, statsForViewer, summarize } from "./album";
 import { genreFor } from "./genre";
 import { ACCENTS } from "./palette";

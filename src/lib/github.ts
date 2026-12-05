@@ -1,3 +1,4 @@
+import "server-only";
 import { SEASON } from "./season";
 
 export class GitHubError extends Error {

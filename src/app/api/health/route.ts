@@ -1,11 +1,13 @@
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { hasDatabase, pingDatabase } from "@/lib/db";
 import { redis } from "@/lib/redis";
 
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
-  const key = params.get("key");
-  if (!process.env.HEALTH_KEY || key !== process.env.HEALTH_KEY) {
+  const key = Buffer.from(params.get("key") ?? "");
+  const expected = Buffer.from(process.env.HEALTH_KEY ?? "");
+  if (expected.length === 0 || key.length !== expected.length || !timingSafeEqual(key, expected)) {
     return NextResponse.json({ ok: false }, { status: 401 });
   }
   const result: Record<string, unknown> = { ok: true };
@@ -22,7 +24,8 @@ export async function GET(req: Request) {
       result.redisMs = "not configured";
     }
   } catch (err) {
-    return NextResponse.json({ ok: false, error: String(err) }, { status: 503 });
+    console.error("health check failed", err);
+    return NextResponse.json({ ok: false, error: "dependency unavailable" }, { status: 503, headers: { "cache-control": "no-store" } });
   }
   return NextResponse.json(result, { headers: { "cache-control": "no-store" } });
 }

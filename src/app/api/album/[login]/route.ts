@@ -7,7 +7,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ login: string 
   if (crossSite(req)) return forbiddenOrigin();
   const login = await loginFrom(ctx.params);
   if (!login) return badLogin();
-  const body = (await req.json().catch(() => ({}))) as { timeZone?: string; force?: boolean };
+  const raw = (await req.json().catch(() => ({}))) as { timeZone?: unknown; force?: unknown };
+  const body = {
+    timeZone: typeof raw.timeZone === "string" && raw.timeZone.length <= 64 ? raw.timeZone : undefined,
+    force: raw.force === true,
+  };
   const who = await viewer(req);
   try {
     const { record, stats } = await pressAlbum({
@@ -15,7 +19,7 @@ export async function POST(req: Request, ctx: { params: Promise<{ login: string 
       viewer: who,
       timeZone: body.timeZone,
       clientId: clientId(req),
-      force: Boolean(body.force) && who?.login === login,
+      force: body.force && who?.login === login,
     });
     return NextResponse.json({
       stats,

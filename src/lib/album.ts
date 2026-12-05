@@ -1,3 +1,4 @@
+import "server-only";
 import { cache } from "react";
 import { albums, hasDatabase, likes as likeStore } from "./db";
 import { redis, allow } from "./redis";
