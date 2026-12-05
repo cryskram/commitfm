@@ -1,3 +1,4 @@
+import "server-only";
 import { MongoClient, type Collection } from "mongodb";
 import type { AlbumRecord } from "./types";
 
@@ -7,7 +8,10 @@ const globalForMongo = globalThis as unknown as {
   _mongo?: Promise<MongoClient>;
   _indexes?: Promise<unknown>;
   _likeIndexes?: Promise<unknown>;
+  _downUntil?: number;
 };
+
+const RETRY_AFTER_MS = 30_000;
 
 export function hasDatabase() {
   return Boolean(process.env.MONGODB_URI);
@@ -16,15 +20,24 @@ export function hasDatabase() {
 function client() {
   const uri = process.env.MONGODB_URI;
   if (!uri) throw new Error("MONGODB_URI is not set");
+  if (!globalForMongo._mongo && (globalForMongo._downUntil ?? 0) > Date.now()) {
+    return Promise.reject(new Error("MongoDB recently unreachable, skipping until retry window"));
+  }
   globalForMongo._mongo ??= new MongoClient(uri, {
     maxPoolSize: 5,
     serverSelectionTimeoutMS: 5000,
     appName: "commitfm",
   })
     .connect()
+    .then((c) => {
+      globalForMongo._downUntil = undefined;
+      return c;
+    })
     .catch((err) => {
       globalForMongo._mongo = undefined;
       globalForMongo._indexes = undefined;
+      globalForMongo._likeIndexes = undefined;
+      globalForMongo._downUntil = Date.now() + RETRY_AFTER_MS;
       throw err;
     });
   return globalForMongo._mongo;
