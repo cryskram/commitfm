@@ -4,7 +4,7 @@ import { currentSession } from "@/auth";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { SignInButton } from "@/components/masthead";
-import { AlbumView } from "@/components/album/album-view";
+import { AlbumView, RecordFallback } from "@/components/album/album-view";
 import { hasLiked, isFresh, getRecord, statsForViewer } from "@/lib/album";
 import type { Failure, Payload } from "@/components/album/album-view";
 import { liner } from "@/lib/liner";
@@ -48,7 +48,7 @@ export async function generateMetadata({
 
 export default function Page({ params }: PageProps<"/u/[login]">) {
   return (
-    <Suspense fallback={<div className="min-h-dvh bg-bg" />}>
+    <Suspense fallback={<RecordFallback />}>
       <Loader params={params} />
     </Suspense>
   );

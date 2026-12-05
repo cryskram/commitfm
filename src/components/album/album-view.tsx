@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import type { AlbumStats, Visibility } from "@/lib/types";
 import { formatTime, liner, type Track } from "@/lib/liner";
 import { ACCENTS } from "@/lib/palette";
@@ -188,6 +188,23 @@ function Account({ login, signIn }: { login: string | null; signIn: ReactNode })
     );
   }
   return <span id="signin-slot">{signIn}</span>;
+}
+
+const noSubscribe = () => () => {};
+
+export function RecordFallback() {
+  const path = useSyncExternalStore(
+    noSubscribe,
+    () => window.location.pathname,
+    () => "",
+  );
+  let login = "";
+  try {
+    login = decodeURIComponent(path.replace(/^\/(@|u\/)/, "")).toLowerCase();
+  } catch {
+    login = "";
+  }
+  return <Pending login={LOGIN_PATTERN.test(login) ? login : "…"} failure={null} account={null} onRetry={() => {}} />;
 }
 
 function Pending({ login, failure, account, onRetry }: { login: string; failure: Failure | null; account: ReactNode; onRetry: () => void }) {
