@@ -1,0 +1,41 @@
+# commitFM
+
+> commitFM turns a person's year on GitHub into a vinyl record: a generated song, a persona name, a tracklist, liner notes and a shareable card. Type a GitHub username and press spin. The site is built like a developer workstation (an IDE with a terminal, file tabs and a command palette).
+
+The song is generated in the browser from public GitHub activity, deterministically: the same year always produces the same song. Signed-in owners can add their private contribution counts (never code or repo names) and choose who can listen.
+
+## Pages
+
+- [Home](https://commitfm.vercel.app/): type a GitHub username to spin a record.
+- [A record](https://commitfm.vercel.app/@torvalds): `/@username` shows that person's record, playable in the browser, with files like tracklist.md, languages.json, hours.log, stats.ts, lyrics.txt, credits.txt and share.sh.
+- [The wall](https://commitfm.vercel.app/wall): records whose owners chose to make them public, ranked by likes.
+
+## How the music is made
+
+- Contribution calendar: the drum pattern. Each week is a bar, each day a hit. Busy weeks bring the full band, quiet weeks are breakdowns.
+- Top language: the genre (TypeScript is synthwave, Rust is techno, Python is lo-fi, C is chiptune, Go is minimal house, Java is elevator jazz).
+- Hour of day: the key. Night owls get a minor key.
+- Username: the melody, one note per letter.
+- Weekend commits add swing, "fix" commits add distortion, stars add reverb, pull requests and reviews add harmony.
+
+## Personas and levels
+
+Each record is named after a persona combining when and how someone works, for example "The Midnight Refactorer" or "The Starlit Gatekeeper". A score across volume, consistency, streak, collaboration and reach gives a level from Demo Tape to Diamond Record.
+
+## Public endpoints
+
+- `GET /api/card/{username}?format=story|wide`: PNG share card (1080x1920 or 1200x630) for an existing record.
+- `GET /api/badge/{username}`: SVG header for a GitHub profile README.
+- `GET /u/{username}/opengraph-image`: link preview image.
+
+Records are only built when someone opens `/@username`. Image endpoints never fetch from GitHub and return a placeholder for unknown users.
+
+## Privacy
+
+- Signed out, only public GitHub activity is read.
+- Signing in asks for `read:user` only: private contribution counts join the mix; code and private repo names are never read.
+- Owners choose who can listen: only themselves, anyone with the link, or the link plus the public wall. Hidden records are never shown to others.
+
+## Source
+
+- [GitHub repository](https://github.com/cryskram/commitFM)

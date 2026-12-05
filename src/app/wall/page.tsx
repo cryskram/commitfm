@@ -12,6 +12,7 @@ import { SEASON } from "@/lib/season";
 export const metadata: Metadata = {
   title: "The wall",
   description: `Every commitFM record from ${SEASON} that its owner chose to put up, ranked by likes.`,
+  alternates: { canonical: "/wall" },
 };
 
 const GENRES: Preset[] = ["synthwave", "lofi", "techno", "house", "chiptune", "jazz", "dnb", "dreampop", "ambient"];

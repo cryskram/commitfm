@@ -1,7 +1,10 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { currentSession } from "@/auth";
 import { LandingIDE } from "@/components/ide/landing";
 import { SignInButton } from "@/components/masthead";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (
