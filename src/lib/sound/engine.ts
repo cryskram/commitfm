@@ -5,18 +5,21 @@ import { encodeWav } from "./wav";
 
 type Transport = ReturnType<typeof Tone.getTransport>;
 
-type Pattern = { kick: number[]; snare: number[]; bass: number[]; kickFloor: number };
+type Groove = { kick: number[]; snare: number[]; hat: number[]; open: number[]; bass: number[]; kickFloor: number };
 
-const PATTERNS: Record<Preset, Pattern> = {
-  synthwave: { kick: [0, 4], snare: [2, 6], bass: [0, 1, 2, 3, 4, 5, 6, 7], kickFloor: 0.12 },
-  techno: { kick: [0, 2, 4, 6], snare: [2, 6], bass: [1, 3, 5, 7], kickFloor: 0.1 },
-  house: { kick: [0, 2, 4, 6], snare: [2, 6], bass: [1, 3, 5, 7], kickFloor: 0.1 },
-  dnb: { kick: [0, 5], snare: [2, 6], bass: [0, 3, 5], kickFloor: 0.12 },
-  chiptune: { kick: [0, 4], snare: [2, 6], bass: [0, 2, 4, 6], kickFloor: 0.1 },
-  lofi: { kick: [0, 5], snare: [4], bass: [0, 6], kickFloor: 0.12 },
-  jazz: { kick: [0], snare: [4], bass: [0, 2, 4, 6], kickFloor: 0.2 },
-  dreampop: { kick: [0, 3], snare: [4], bass: [0, 4], kickFloor: 0.15 },
-  ambient: { kick: [0], snare: [], bass: [0], kickFloor: 0.6 },
+const EIGHTHS = [0, 2, 4, 6, 8, 10, 12, 14];
+const OFFBEATS = [2, 6, 10, 14];
+
+export const GROOVES: Record<Preset, Groove> = {
+  synthwave: { kick: [0, 8], snare: [4, 12], hat: EIGHTHS, open: [], bass: EIGHTHS, kickFloor: 0.12 },
+  techno: { kick: [0, 4, 8, 12], snare: [4, 12], hat: OFFBEATS, open: [], bass: OFFBEATS, kickFloor: 0.1 },
+  house: { kick: [0, 4, 8, 12], snare: [4, 12], hat: EIGHTHS, open: OFFBEATS, bass: OFFBEATS, kickFloor: 0.1 },
+  dnb: { kick: [0, 10], snare: [4, 12], hat: Array.from({ length: 16 }, (_, i) => i), open: [], bass: [0, 6, 10], kickFloor: 0.12 },
+  chiptune: { kick: [0, 8], snare: [4, 12], hat: EIGHTHS, open: [], bass: [0, 4, 8, 12], kickFloor: 0.1 },
+  lofi: { kick: [0, 7, 10], snare: [4, 12], hat: EIGHTHS, open: [], bass: [0, 10], kickFloor: 0.12 },
+  jazz: { kick: [0], snare: [6, 14], hat: [0, 3, 4, 7, 8, 11, 12, 15], open: [], bass: [0, 4, 8, 12], kickFloor: 0.2 },
+  dreampop: { kick: [0, 6], snare: [8], hat: [0, 4, 8, 12], open: [14], bass: [0, 8], kickFloor: 0.15 },
+  ambient: { kick: [], snare: [], hat: [0], open: [], bass: [0], kickFloor: 0.6 },
 };
 
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
@@ -183,10 +186,12 @@ export function wire(
   kit.arp.volume.value += Tone.gainToDb(Math.max(layer(1), 0.001));
   kit.bell.volume.value += Tone.gainToDb(Math.max(layer(2), 0.001));
 
-  const pattern = PATTERNS[score.preset];
+  const groove = GROOVES[score.preset];
   const stepSeconds = score.barSeconds / 8;
-  const ticksPerStep = Tone.Time(score.stepNote).toTicks();
-  const total = score.bars * 8;
+  const perBar = score.beatsPerBar * 4;
+  const sixteenth = score.barSeconds / perBar;
+  const ticksPerStep = Tone.Time("16n").toTicks();
+  const total = score.bars * perBar;
   const draw = hooks.draw ? Tone.getDraw() : null;
 
   transport.bpm.value = score.bpm;
@@ -196,13 +201,19 @@ export function wire(
   const id = transport.scheduleRepeat((time) => {
     const index = Math.round(transport.getTicksAtTime(time) / ticksPerStep);
     if (index >= total) return;
-    const bar = Math.floor(index / 8);
-    const step = index % 8;
+    const bar = Math.floor(index / perBar);
+    const inBar = index % perBar;
+    const at = index % 16;
+    const step = perBar === 16 ? (inBar % 2 ? -1 : inBar / 2) : inBar;
+    const day = Math.min(7, Math.floor((inBar * 8) / perBar));
     const e = score.energy[bar] ?? 0;
-    const hit = score.hits[bar]?.[step] ?? 0;
+    const hit = score.hits[bar]?.[day] ?? 0;
     const future = score.future[bar];
     const chord = chordAt(score, bar);
     const roll = rng(score.seed + index * 7919);
+    const report = () => {
+      if (draw && hooks.onStep && step >= 0) draw.schedule(() => hooks.onStep!(bar, step), time);
+    };
 
     if (step === 0 && bar % 2 === 0) {
       const velocity = future ? 0.25 : 0.35 + e * 0.45;
@@ -211,36 +222,34 @@ export function wire(
         kit.pad.triggerAttackRelease(voiced.map(hz), score.barSeconds * 1.9, time, velocity);
       }
     }
-    if (score.preset === "chiptune" && !future && e > 0.05) {
+    if (score.preset === "chiptune" && step >= 0 && !future && e > 0.05) {
       kit.pad.triggerAttackRelease(hz(chord[step % chord.length] + 12), stepSeconds * 0.8, time, 0.4 + e * 0.4);
     }
 
-    if (future) {
-      if (draw && hooks.onStep) draw.schedule(() => hooks.onStep!(bar, step), time);
-      return;
-    }
+    if (future) return report();
 
-    if (e > pattern.kickFloor && pattern.kick.includes(step)) {
+    if (e > groove.kickFloor && groove.kick.includes(at)) {
       kit.kick.triggerAttackRelease(hz(score.rootMidi - 12), "8n", time, 0.7 + e * 0.3);
     }
-    if (e > 0.3 && pattern.snare.includes(step)) {
-      kit.snare.triggerAttackRelease(stepSeconds * 0.8, time, 0.5 + e * 0.5);
+    if (e > 0.3 && groove.snare.includes(at)) {
+      kit.snare.triggerAttackRelease(sixteenth * 1.6, time, 0.5 + e * 0.5);
     }
-    if (hit > 0) {
-      kit.hat.triggerAttackRelease(stepSeconds * 0.5, time, hit * (0.35 + e * 0.6));
+    if (hit > 0 && (groove.hat.includes(at) || groove.open.includes(at))) {
+      const open = groove.open.includes(at);
+      kit.hat.triggerAttackRelease(sixteenth * (open ? 2 : 1), time, Math.min(1, hit * (0.35 + e * 0.6) * (open ? 1.5 : 1)));
       if (roll() < score.glitch * 0.4) {
-        kit.hat.triggerAttackRelease(stepSeconds * 0.25, time + stepSeconds / 2, hit * 0.4);
+        kit.hat.triggerAttackRelease(sixteenth * 0.5, time + sixteenth / 2, hit * 0.4);
       }
     }
-    if (e > 0.06 && pattern.bass.includes(step)) {
+    if (e > 0.06 && groove.bass.includes(at)) {
       const root = score.progression[Math.floor(bar / 2) % score.progression.length];
-      const note = degreeToMidi(score, root) + (step === 7 && roll() < 0.3 ? 12 : 0);
-      kit.bass.triggerAttackRelease(hz(note), stepSeconds * 0.9, time, 0.55 + e * 0.4);
+      const note = degreeToMidi(score, root) + (at === 14 && roll() < 0.3 ? 12 : 0);
+      kit.bass.triggerAttackRelease(hz(note), sixteenth * 1.8, time, 0.55 + e * 0.4);
     }
-    if (e > 0.4 && layer(1) > 0 && step % 2 === 1) {
+    if (step >= 0 && e > 0.4 && layer(1) > 0 && step % 2 === 1) {
       kit.arp.triggerAttackRelease(hz(chord[(step + bar) % chord.length] + 12), stepSeconds * 0.5, time, 0.3 + e * 0.4);
     }
-    if (e > 0.55) {
+    if (step >= 0 && e > 0.55) {
       const degree = score.motif[step];
       if (degree >= 0) {
         const root = score.progression[Math.floor(bar / 2) % score.progression.length];
@@ -252,8 +261,8 @@ export function wire(
       kit.bell.triggerAttackRelease(hz(degreeToMidi(score, degree, 2)), score.barSeconds, time, 0.3);
     }
 
-    if (draw && hooks.onStep) draw.schedule(() => hooks.onStep!(bar, step), time);
-  }, score.stepNote, 0);
+    report();
+  }, "16n", 0);
 
   const end = score.bars * score.barSeconds;
   const fadeId = transport.scheduleOnce((time) => {
