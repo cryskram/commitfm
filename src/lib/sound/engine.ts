@@ -201,8 +201,6 @@ export function wire(
   const layer = (i: number) => score.layers[i]?.gain ?? 0;
   const voice = score.voicesByLanguage[0]?.voice;
   if (voice && score.preset !== "chiptune") kit.arp.set(TIMBRES[voice]);
-  kit.arp.volume.value += Tone.gainToDb(Math.max(layer(1), 0.001));
-  kit.bell.volume.value += Tone.gainToDb(Math.max(layer(2), 0.001));
 
   const groove = GROOVES[score.preset];
   const padOpen = kit.padFilter.frequency.value as number;
@@ -215,10 +213,10 @@ export function wire(
 
   transport.bpm.value = score.bpm;
   transport.swing = score.swing;
-  transport.swingSubdivision = score.stepNote;
+  transport.swingSubdivision = "16n";
 
   const id = transport.scheduleRepeat((time) => {
-    const index = Math.round(transport.getTicksAtTime(time) / ticksPerStep);
+    const index = Math.floor(transport.getTicksAtTime(time) / ticksPerStep + 0.1);
     if (index >= total) return;
     const bar = Math.floor(index / perBar);
     const inBar = index % perBar;
@@ -234,7 +232,9 @@ export function wire(
     const play = parts(section.role, e, bar - section.startBar, section.endBar - section.startBar);
     const motif = section.motif;
     const report = () => {
-      if (draw && hooks.onStep && step >= 0) draw.schedule(() => hooks.onStep!(bar, step), time);
+      if (!hooks.onStep || step < 0) return;
+      if (draw) draw.schedule(() => hooks.onStep!(bar, step), time);
+      else hooks.onStep(bar, step);
     };
 
     if (inBar === 0) kit.padFilter.frequency.setValueAtTime(play.closed ? padOpen * 0.35 : padOpen, time);
@@ -278,7 +278,7 @@ export function wire(
       kit.bass.triggerAttackRelease(hz(note), sixteenth * 1.8, time, 0.55 + e * 0.4);
     }
     if (step >= 0 && play.arp && layer(1) > 0 && step % 2 === 1) {
-      kit.arp.triggerAttackRelease(hz(chord[(step + bar) % chord.length] + 12), stepSeconds * 0.5, time, 0.3 + e * 0.4);
+      kit.arp.triggerAttackRelease(hz(chord[(step + bar) % chord.length] + 12), stepSeconds * 0.5, time, (0.3 + e * 0.4) * layer(1));
     }
     if (step >= 0 && play.lead && motif[step] >= 0) {
       const root = score.progression[Math.floor(bar / 2) % score.progression.length];
@@ -290,7 +290,7 @@ export function wire(
     if (chime) kit.bell.triggerAttackRelease(hz(score.rootMidi + 24 + CHIME[step]), score.barSeconds, time, 0.5);
     if (!chime && bar !== score.streakBar && play.bell && layer(2) > 0 && (step === 0 || step === 4)) {
       const degree = motif[7 - step] >= 0 ? motif[7 - step] : 0;
-      kit.bell.triggerAttackRelease(hz(degreeToMidi(score, degree, 2)), score.barSeconds, time, 0.3);
+      kit.bell.triggerAttackRelease(hz(degreeToMidi(score, degree, 2)), score.barSeconds, time, 0.3 * layer(2));
     }
 
     report();
