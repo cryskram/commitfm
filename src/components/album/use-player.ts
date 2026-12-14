@@ -8,6 +8,7 @@ export type PlayerState = "idle" | "loading" | "playing" | "paused";
 
 export function usePlayer(score: Score | null, onFirstPlay?: () => void) {
   const player = useRef<Player | null>(null);
+  const engine = useRef<typeof import("@/lib/sound/engine") | null>(null);
   const loadedFor = useRef<Score | null>(null);
   const firstPlay = useRef(true);
   const [state, setState] = useState<PlayerState>("idle");
@@ -31,17 +32,21 @@ export function usePlayer(score: Score | null, onFirstPlay?: () => void) {
     return () => cancelAnimationFrame(frame);
   }, [state]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    let alive = true;
+    import("@/lib/sound/engine").then((m) => {
+      if (alive) engine.current = m;
+    });
+    return () => {
+      alive = false;
       player.current?.unload();
-    },
-    [],
-  );
+    };
+  }, []);
 
   const ensure = useCallback(async () => {
     if (!score) return null;
     if (!player.current) {
-      const { Player } = await import("@/lib/sound/engine");
+      const { Player } = engine.current ?? (await import("@/lib/sound/engine"));
       player.current = new Player();
     }
     if (loadedFor.current !== score) {
@@ -62,6 +67,7 @@ export function usePlayer(score: Score | null, onFirstPlay?: () => void) {
 
   const play = useCallback(
     async (from?: number) => {
+      void engine.current?.unlockAudio();
       setState((s) => (s === "idle" ? "loading" : s));
       const p = await ensure();
       if (!p) return;

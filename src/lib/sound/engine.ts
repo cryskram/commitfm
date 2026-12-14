@@ -281,6 +281,10 @@ export function wire(
   };
 }
 
+export function unlockAudio() {
+  return Tone.start();
+}
+
 export class Player {
   private rig: ReturnType<typeof wire> | null = null;
   private score: Score | null = null;
