@@ -37,12 +37,13 @@ export async function generateMetadata({
   const meta = liner(stats);
   const title = `${meta.persona.name}: @${login}'s ${SEASON} on commitFM`;
   const description = `${meta.persona.tagline}. ${stats.totals.contributions.toLocaleString("en-US")} contributions, a ${stats.streak.longest}-day streak, and it sounds like ${meta.genre.label} at ${meta.score.bpm} BPM. ${meta.power.tier}.`;
+  const images = [{ url: `/api/card/${login}?format=wide`, width: 1200, height: 630, alt: `${meta.persona.name}, @${login}'s ${SEASON} on commitFM` }];
   return {
     title: { absolute: title },
     description,
     alternates: { canonical },
-    openGraph: { title, description, url: canonical, type: "website", siteName: "commitFM" },
-    twitter: { card: "summary_large_image", title, description },
+    openGraph: { title, description, url: canonical, type: "website", siteName: "commitFM", images },
+    twitter: { card: "summary_large_image", title, description, images },
   };
 }
 

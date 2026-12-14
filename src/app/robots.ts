@@ -3,7 +3,7 @@ import { SITE_URL } from "@/lib/season";
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: "*", allow: "/", disallow: "/api/" }],
+    rules: [{ userAgent: "*", allow: ["/", "/api/card/", "/api/badge/"], disallow: "/api/" }],
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

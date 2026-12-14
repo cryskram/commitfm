@@ -26,7 +26,7 @@ Each record is named after a persona combining when and how someone works, for e
 
 - `GET /api/card/{username}?format=story|wide`: PNG share card (1080x1920 or 1200x630) for an existing record.
 - `GET /api/badge/{username}`: SVG header for a GitHub profile README.
-- `GET /u/{username}/opengraph-image`: link preview image.
+- Link previews for a record use the wide card (`/api/card/{username}?format=wide`).
 
 Records are only built when someone opens `/@username`. Image endpoints never fetch from GitHub and return a placeholder for unknown users.
 

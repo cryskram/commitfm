@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { viewer } from "@/auth";
 import { loadRecord, statsForViewer } from "@/lib/album";
 import { renderCard, type CardFormat } from "@/lib/card";
-import { allow } from "@/lib/redis";
-import { badLogin, clientId, loginFrom } from "@/lib/request";
+import { badLogin, loginFrom } from "@/lib/request";
 
 const rendered = (globalThis as unknown as { _cards?: Map<string, ArrayBuffer> })._cards ?? new Map<string, ArrayBuffer>();
 (globalThis as unknown as { _cards?: typeof rendered })._cards = rendered;
@@ -27,9 +26,6 @@ export async function GET(req: Request, ctx: { params: Promise<{ login: string }
   const key = `${stats.login}:${format}:${stats.generatedAt}:${stats.timeZone}:${stats.source}`;
   let png = rendered.get(key);
   if (!png) {
-    if (!(await allow("render", clientId(req)))) {
-      return NextResponse.json({ error: "throttled", message: "Too many cards rendered from this connection. Try again later." }, { status: 429 });
-    }
     png = await (await renderCard(stats, format)).arrayBuffer();
     if (rendered.size > 200) rendered.delete(rendered.keys().next().value!);
     rendered.set(key, png);
