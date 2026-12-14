@@ -2,6 +2,7 @@ import type { AlbumStats } from "./types";
 import { genreFor } from "./genre";
 import { persona, powerScore } from "./persona";
 import { buildScore, peakHour, rng, type Score } from "./sound/score";
+import { weekLabel } from "./mixlog";
 
 export type Track = {
   side: "A" | "B";
@@ -131,6 +132,8 @@ export function tracklist(stats: AlbumStats, score: Score): Track[] {
   });
 }
 
+const VOICE_NAMES = { arp: "arpeggiator", bell: "bells", pluck: "pluck", keys: "keys" } as const;
+
 export function shift(stats: AlbumStats) {
   const peak = peakHour(stats.hours);
   if (peak === null) return "No fixed hours";
@@ -182,6 +185,20 @@ export function credits(stats: AlbumStats, score: Score) {
   }
   if (score.motifLetters.length) {
     lines.push({ role: "Melody", credit: `spelled from ${score.motifLetters.join(" ")}` });
+  }
+  if (stats.activeDays > 0) {
+    lines.push({ role: "Keyboard", credit: `one click per commit day, ${plural(stats.activeDays, "day", "days")} of them` });
+  }
+  if (score.streakBar !== null) {
+    lines.push({ role: "Build passed", credit: `a chime for the ${stats.streak.longest}-day streak, week of ${weekLabel(stats, score.streakBar)}` });
+  }
+  const stutter = score.stutter.map((on, i) => (on ? `${MONTHS[i * 2]}–${MONTHS[i * 2 + 1]}` : null)).filter(Boolean);
+  if (stutter.length) {
+    lines.push({ role: "Stutter", credit: `${stutter.join(", ")}, when the fixes piled up` });
+  }
+  const lead = score.voicesByLanguage[0];
+  if (lead) {
+    lines.push({ role: "Voices", credit: `${lead.name} on the ${VOICE_NAMES[lead.voice]}` });
   }
   lines.push({
     role: "Advisory",

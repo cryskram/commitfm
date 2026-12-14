@@ -22,6 +22,15 @@ export const GROOVES: Record<Preset, Groove> = {
   ambient: { kick: [], snare: [], hat: [0], open: [], bass: [0], kickFloor: 0.6 },
 };
 
+const TIMBRES = {
+  arp: { oscillator: { type: "triangle" }, envelope: { attack: 0.002, decay: 0.12, sustain: 0, release: 0.08 } },
+  pluck: { oscillator: { type: "sine" }, envelope: { attack: 0.001, decay: 0.25, sustain: 0, release: 0.1 } },
+  keys: { oscillator: { type: "fmsine" }, envelope: { attack: 0.004, decay: 0.3, sustain: 0.05, release: 0.2 } },
+  bell: { oscillator: { type: "amsine" }, envelope: { attack: 0.001, decay: 0.5, sustain: 0, release: 0.4 } },
+} as const;
+
+const CHIME = [0, 4, 7];
+
 const hz = (midi: number) => 440 * Math.pow(2, (midi - 69) / 12);
 
 function instruments(preset: Preset, dry: Tone.ToneAudioNode, send: Tone.ToneAudioNode, keep: <T extends Tone.ToneAudioNode>(n: T) => T) {
@@ -143,7 +152,14 @@ function instruments(preset: Preset, dry: Tone.ToneAudioNode, send: Tone.ToneAud
   );
   out(bell, 0.5);
 
-  return { kick, snare, hat, bass, pad, padFilter, lead, arp, bell };
+  const clickFilter = keep(new Tone.Filter({ frequency: 3500, type: "bandpass", Q: 4 }));
+  const click = keep(
+    new Tone.NoiseSynth({ noise: { type: "white" }, envelope: { attack: 0.001, decay: 0.012, sustain: 0 }, volume: soft ? -20 : -16 }),
+  );
+  click.connect(clickFilter);
+  out(clickFilter, 0.05);
+
+  return { kick, snare, hat, bass, pad, padFilter, lead, arp, bell, click };
 }
 
 export function wire(
@@ -183,6 +199,8 @@ export function wire(
 
   const kit = instruments(score.preset, glitchBus, reverb, keep);
   const layer = (i: number) => score.layers[i]?.gain ?? 0;
+  const voice = score.voicesByLanguage[0]?.voice;
+  if (voice && score.preset !== "chiptune") kit.arp.set(TIMBRES[voice]);
   kit.arp.volume.value += Tone.gainToDb(Math.max(layer(1), 0.001));
   kit.bell.volume.value += Tone.gainToDb(Math.max(layer(2), 0.001));
 
@@ -236,7 +254,13 @@ export function wire(
     if (play.kick && e > groove.kickFloor && groove.kick.includes(at)) {
       kit.kick.triggerAttackRelease(hz(score.rootMidi - 12), "8n", time, 0.7 + e * 0.3);
     }
-    if (play.roll && inBar >= perBar / 2) {
+    const slot = perBar / 8;
+    if (inBar % slot === 0 && day < 7 && hit > 0 && section.role !== "outro") {
+      kit.click.triggerAttackRelease(0.012, time, Math.min(1, 0.3 + hit * 0.5));
+    }
+    if (score.stutter[score.sectionOf[bar]] && bar % 4 === 3 && inBar >= perBar - 2) {
+      for (let k = 0; k < 3; k++) kit.snare.triggerAttackRelease(sixteenth / 4, time + (k * sixteenth) / 3, 0.25 + k * 0.1);
+    } else if (play.roll && inBar >= perBar / 2) {
       kit.snare.triggerAttackRelease(sixteenth * 0.8, time, 0.2 + (inBar / perBar) * 0.7);
     } else if (play.snare && e > 0.3 && groove.snare.includes(at)) {
       kit.snare.triggerAttackRelease(sixteenth * 1.6, time, 0.5 + e * 0.5);
@@ -262,7 +286,9 @@ export function wire(
       kit.lead.triggerAttackRelease(hz(note), stepSeconds * 0.9, time, play.leadVelocity);
       if (play.double && step % 2 === 0) kit.arp.triggerAttackRelease(hz(note + 12), stepSeconds * 0.6, time, play.leadVelocity * 0.6);
     }
-    if (play.bell && layer(2) > 0 && (step === 0 || step === 4)) {
+    const chime = bar === score.streakBar && step >= 0 && step < CHIME.length;
+    if (chime) kit.bell.triggerAttackRelease(hz(score.rootMidi + 24 + CHIME[step]), score.barSeconds, time, 0.5);
+    if (!chime && bar !== score.streakBar && play.bell && layer(2) > 0 && (step === 0 || step === 4)) {
       const degree = motif[7 - step] >= 0 ? motif[7 - step] : 0;
       kit.bell.triggerAttackRelease(hz(degreeToMidi(score, degree, 2)), score.barSeconds, time, 0.3);
     }
