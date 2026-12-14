@@ -325,6 +325,9 @@ export function Vinyl({
         spin.current.dragging = false;
         if (onTap && spin.current.travel < 0.05 && performance.now() - spin.current.downAt < 350) onTap();
       }}
+      onPointerCancel={() => {
+        spin.current.dragging = false;
+      }}
     />
   );
 }

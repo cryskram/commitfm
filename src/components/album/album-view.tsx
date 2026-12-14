@@ -98,7 +98,14 @@ export function AlbumView({
     };
   }, [login, settle, initialData, initialFailure]);
 
-  const repress = useCallback(async () => settle(await requestAlbum(login, true)), [login, settle]);
+  const repress = useCallback(async () => {
+    const result = await requestAlbum(login, true);
+    if (!("stats" in result)) return result.message;
+    settle(result);
+    return null;
+  }, [login, settle]);
+
+  const onVisibility = useCallback((visibility: Visibility) => setData((d) => (d ? { ...d, visibility } : d)), []);
 
   const retry = () => {
     setFailure(null);
@@ -107,7 +114,7 @@ export function AlbumView({
 
   const account = <Account login={data?.viewerLogin ?? viewer} signIn={signIn} />;
   if (!stats) return <Pending login={login} failure={failure} account={account} onRetry={retry} />;
-  return <Workbench login={login} stats={stats} data={data} onRepress={repress} account={account} signedIn={Boolean(data?.viewerLogin ?? viewer)} />;
+  return <Workbench login={login} stats={stats} data={data} onRepress={repress} onVisibility={onVisibility} account={account} signedIn={Boolean(data?.viewerLogin ?? viewer)} />;
 }
 
 function Terminal({
@@ -309,13 +316,15 @@ function Workbench({
   stats,
   data,
   onRepress,
+  onVisibility,
   account,
   signedIn,
 }: {
   login: string;
   stats: AlbumStats;
   data: Payload | null;
-  onRepress: () => Promise<void>;
+  onRepress: () => Promise<string | null>;
+  onVisibility: (visibility: Visibility) => void;
   account: ReactNode;
   signedIn: boolean;
 }) {
@@ -385,8 +394,8 @@ function Workbench({
 
   const jump = useCallback(
     (dir: 1 | -1) => {
-      const current = Math.max(0, trackIndex);
-      const target = meta.tracks[Math.min(meta.tracks.length - 1, Math.max(0, current + dir))];
+      const next = trackIndex < 0 ? 0 : trackIndex + dir;
+      const target = meta.tracks[Math.min(meta.tracks.length - 1, Math.max(0, next))];
       if (!target.unreleased) void player.seek(target.start);
     },
     [trackIndex, meta.tracks, player],
@@ -435,7 +444,7 @@ function Workbench({
       if (["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(el.tagName) || e.metaKey || e.ctrlKey || palette) return;
       if (e.key === " ") {
         e.preventDefault();
-        toggle();
+        if (!e.repeat) toggle();
       } else if (e.key === "j") jump(1);
       else if (e.key === "k") jump(-1);
     };
@@ -497,7 +506,7 @@ function Workbench({
                   level={level}
                   onTap={toggle}
                   onScrub={(delta) => {
-                    if (playing) void player.seek(Math.max(0, player.seconds + delta));
+                    if (playing) player.nudge(delta);
                   }}
                   ariaLabel={`${meta.title} by @${stats.login}: ${stats.totals.contributions} contributions drawn as a spinning record, one ring per week. Tap to play.`}
                 />
@@ -587,7 +596,7 @@ function Workbench({
     lyrics: <LyricsFile stats={stats} />,
     credits: <CreditsFile credits={meta.credits} />,
     share: <ShareFile login={login} stats={stats} />,
-    settings: <SettingsFile login={login} initial={data?.visibility ?? null} onRepress={onRepress} />,
+    settings: <SettingsFile login={login} initial={data?.visibility ?? null} onRepress={onRepress} onVisibility={onVisibility} />,
   };
 
   return (
@@ -710,14 +719,18 @@ function Like({ login, likes: initialLikes, liked: initialLiked }: { login: stri
   const [likes, setLikes] = useState(initialLikes);
   const [liked, setLiked] = useState(initialLiked);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   return (
     <div className="text-right">
       <button
         type="button"
         aria-pressed={liked}
+        disabled={busy}
         onClick={async () => {
+          setBusy(true);
           const res = await fetch(`/api/album/${login}/like`, { method: "POST" }).catch(() => null);
           const body = await res?.json().catch(() => null);
+          setBusy(false);
           if (!res?.ok) {
             setError(body?.message ?? "could not like right now");
             return;

@@ -317,6 +317,7 @@ export function ShareFile({
   const pending = useRef<Partial<Record<"story" | "wide", Promise<Blob>>>>({});
   const urls = useRef<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const mounted = useRef(false);
   const [text, setText] = useState(() => caption(stats));
   const url = `${SITE_URL}/@${login}`;
   const badge = `[![My year on commitFM](${SITE_URL}/api/badge/${login})](${url})`;
@@ -330,6 +331,7 @@ export function ShareFile({
     (f: "story" | "wide") => {
       pending.current[f] ??= fetchCard(login, f)
         .then((blob) => {
+          if (!mounted.current) return blob;
           const url = URL.createObjectURL(blob);
           urls.current.push(url);
           setCards((c) => ({ ...c, [f]: { blob, url } }));
@@ -350,12 +352,16 @@ export function ShareFile({
 
   useEffect(() => {
     const list = urls.current;
-    return () => list.forEach((u) => URL.revokeObjectURL(u));
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      list.forEach((u) => URL.revokeObjectURL(u));
+    };
   }, []);
 
   const copy = async (value: string, what: string) => {
-    await navigator.clipboard
-      .writeText(value)
+    await Promise.resolve()
+      .then(() => navigator.clipboard.writeText(value))
       .catch(() => window.prompt("Copy this", value));
     setStatus(`✓ ${what} copied`);
   };
@@ -375,7 +381,9 @@ export function ShareFile({
         setStatus("✓ shared");
       } else {
         save(blob, file.name);
-        await navigator.clipboard.writeText(text).catch(() => null);
+        await Promise.resolve()
+          .then(() => navigator.clipboard.writeText(text))
+          .catch(() => null);
         setStatus(
           "✓ card downloaded and caption copied. attach the image to your post.",
         );
@@ -586,10 +594,12 @@ export function SettingsFile({
   login,
   initial,
   onRepress,
+  onVisibility,
 }: {
   login: string;
   initial: Visibility | null;
-  onRepress: () => Promise<void>;
+  onRepress: () => Promise<string | null>;
+  onVisibility: (visibility: Visibility) => void;
 }) {
   const [visibility, setVisibility] = useState<Visibility | null>(initial);
   const [message, setMessage] = useState<string | null>(null);
@@ -611,6 +621,7 @@ export function SettingsFile({
       setMessage(`✗ ${body?.message ?? "could not save. try again."}`);
       return;
     }
+    onVisibility(next);
     setMessage(`✓ saved: visibility = ${next === "hidden" ? "only-me" : next}`);
   };
 
@@ -657,9 +668,9 @@ export function SettingsFile({
         onClick={async () => {
           setBusy(true);
           setMessage("… cutting a fresh copy");
-          await onRepress();
+          const failed = await onRepress();
           setBusy(false);
-          setMessage("✓ fresh copy cut");
+          setMessage(failed ? `✗ ${failed}` : "✓ fresh copy cut");
         }}
         className="mt-2 cursor-pointer rounded bg-kw px-3 py-1 font-bold text-bg disabled:opacity-60"
       >
