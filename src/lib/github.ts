@@ -115,7 +115,7 @@ async function graphql<T>(query: string, variables: Record<string, unknown>, tok
   if (res.status === 403 || res.status === 429) throw new GitHubError("rate-limited", "GitHub rate limit reached");
   if (!res.ok) throw new GitHubError("upstream", `GitHub responded ${res.status}`);
   const body = (await res.json()) as { data?: T; errors?: { type?: string; message: string }[] };
-  if (body.errors?.some((e) => e.type === "NOT_FOUND")) throw new GitHubError("not-found", "No such GitHub user");
+  if (!body.data && body.errors?.some((e) => e.type === "NOT_FOUND")) throw new GitHubError("not-found", "No such GitHub user");
   if (body.errors?.some((e) => e.type === "RATE_LIMITED")) throw new GitHubError("rate-limited", "GitHub rate limit reached");
   if (!body.data) throw new GitHubError("upstream", body.errors?.[0]?.message ?? "Empty GitHub response");
   return body.data;

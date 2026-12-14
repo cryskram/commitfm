@@ -89,12 +89,11 @@ export function tracklist(stats: AlbumStats, score: Score): Track[] {
   const r = rng(score.seed ^ 0x9e3779b9);
   const groups = score.sections.map((x) => ({ ...x, unreleased: x.role === "outro" }));
 
-  const nonZero = groups.filter((g) => !g.unreleased).map((g) => g.contributions);
-  const max = Math.max(1, ...nonZero);
+  const max = Math.max(Number.EPSILON, ...groups.filter((g) => !g.unreleased).map((g) => g.rate));
   const used = new Set<string>();
 
   return groups.map((g, i) => {
-    const ratio = g.contributions / max;
+    const ratio = g.rate / max;
     const bucket = g.unreleased ? "unreleased" : ratio >= 0.85 ? "peak" : ratio >= 0.5 ? "busy" : ratio >= 0.15 ? "steady" : "quiet";
     const period = stats.periods?.[i];
     const detailed = Boolean(period && "weekday" in period);

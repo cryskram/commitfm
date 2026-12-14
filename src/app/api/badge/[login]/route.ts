@@ -1,7 +1,9 @@
 import { shareCard } from "@/lib/share-card";
-import { normalizeLogin, SEASON } from "@/lib/season";
+import { normalizeLogin, SEASON, SITE_URL } from "@/lib/season";
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const HOST = SITE_URL.replace(/^https?:\/\//, "");
+
 const FONT = "'JetBrains Mono','SFMono-Regular',ui-monospace,Menlo,Consolas,monospace";
 
 export async function GET(_req: Request, ctx: { params: Promise<{ login: string }> }) {
@@ -43,10 +45,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ login: string 
     .join("");
 
   const persona = esc(card?.meta.persona.name ?? "Your year in code, on vinyl");
-  const tagline = esc(card?.meta.persona.tagline ?? (login ? `no record yet: open commitfm.vercel.app/@${login} to spin it` : "spin yours on commitfm.vercel.app"));
+  const tagline = esc(card?.meta.persona.tagline ?? (login ? `no record yet: open ${HOST}/@${login} to spin it` : `spin yours on ${HOST}`));
   const tier = esc(card ? `${card.meta.power.tier} ${card.meta.power.score}/100` : "commitFM");
-  const genre = esc(card?.meta.genre.label ?? "on vinyl");
-  const sound = esc(card ? `${card.meta.score.keyName}  ${card.meta.score.bpm} bpm` : "");
+  const rawSound = card ? `${card.meta.score.keyName}  ${card.meta.score.bpm} bpm` : "";
+  const tierChars = (card ? `${card.meta.power.tier} ${card.meta.power.score}/100` : "commitFM").length;
+  const room = Math.floor((820 - (236 + tierChars * 7.3 + 22 + 14)) / 7.9) - rawSound.length - 1;
+  const rawGenre = card?.meta.genre.label ?? "on vinyl";
+  const genre = esc(rawGenre.length > room ? `${rawGenre.slice(0, Math.max(0, room - 1))}…` : rawGenre);
+  const sound = esc(rawSound);
   const who = esc(login ? `@${login}` : "commitFM");
   const tierWidth = tier.length * 7.3 + 22;
   const personaSize = persona.length > 26 ? 24 : 30;
@@ -69,7 +75,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ login: string 
 <text x="${(236 + tierWidth + 14).toFixed(0)}" y="131" font-size="13" fill="#e4def5">${genre} <tspan fill="#ffb86b">${sound}</tspan></text>
 </g>
 ${cells}
-<text x="820" y="40" text-anchor="end" font-family="${FONT}" font-size="11" fill="#948cb3">commitfm.vercel.app</text>
+<text x="820" y="40" text-anchor="end" font-family="${FONT}" font-size="11" fill="#948cb3">${esc(HOST)}</text>
 </svg>`;
 
   return new Response(svg, {

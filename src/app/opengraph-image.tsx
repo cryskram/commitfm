@@ -1,6 +1,7 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { SITE_URL } from "@/lib/season";
 
 export const alt = "commitFM: your year in code, spinning on vinyl";
 export const size = { width: 1200, height: 630 };
@@ -44,7 +45,7 @@ export default async function Image() {
             <span style={{ marginLeft: 14 }}>commitfm spin</span>
             <span style={{ marginLeft: 14, color: "#c6f36b" }}>@you</span>
           </div>
-          <div style={{ display: "flex", fontSize: 22, color: "#948cb3" }}>commitfm.vercel.app</div>
+          <div style={{ display: "flex", fontSize: 22, color: "#948cb3" }}>{SITE_URL.replace(/^https?:\/\//, "")}</div>
         </div>
       </div>
     ),

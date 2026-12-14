@@ -60,8 +60,8 @@ function Waveform({ calendar, width, height, color }: { calendar: number[]; widt
   const amp = (v: number) => 1.5 + Math.sqrt(v / max) * (mid - 3);
   const top = smooth.map((v, i) => `${(i * step).toFixed(1)},${(mid - amp(v)).toFixed(1)}`);
   const bottom = smooth.map((v, i) => `${(i * step).toFixed(1)},${(mid + amp(v)).toFixed(1)}`).reverse();
-  const today = calendar.findIndex((v) => v < 0);
-  const cut = today > 0 ? today * step : width;
+  const recorded = calendar.findLastIndex((v) => v >= 0);
+  const cut = recorded >= 0 && recorded < calendar.length - 1 ? (recorded + 1) * step : width;
   return (
     <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`}>
       <defs>

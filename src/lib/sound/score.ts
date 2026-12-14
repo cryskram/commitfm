@@ -7,7 +7,7 @@ export type Role = "intro" | "verse" | "build" | "drop" | "breakdown" | "outro";
 
 export type Voice = "arp" | "bell" | "pluck" | "keys";
 
-export type Section = { startBar: number; endBar: number; role: Role; motif: number[]; contributions: number };
+export type Section = { startBar: number; endBar: number; role: Role; motif: number[]; contributions: number; rate: number };
 
 export type Score = {
   seed: number;
@@ -256,7 +256,7 @@ function arrange(stats: AlbumStats, bars: number, future: boolean[], motif: numb
             : max > 0 && p.rate / max >= 0.5
               ? "build"
               : "verse";
-    return { startBar: p.startBar, endBar: p.endBar, role, motif: vary(motif, i, seed), contributions: p.contributions };
+    return { startBar: p.startBar, endBar: p.endBar, role, motif: vary(motif, i, seed), contributions: p.contributions, rate: p.rate };
   });
 }
 

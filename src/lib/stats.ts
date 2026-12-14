@@ -43,11 +43,6 @@ function safeTimeZone(tz: string | undefined) {
 }
 
 
-function localMonth(iso: string, timeZone: string) {
-  const m = new Intl.DateTimeFormat("en-US", { timeZone, month: "numeric" }).format(new Date(iso));
-  return Number(m) - 1;
-}
-
 export function buildStats(input: {
   user: RawProfile;
   commits: RawCommit[];
@@ -163,7 +158,7 @@ export function buildStats(input: {
     days: new Array(7).fill(0) as number[],
   }));
   for (const c of commits) {
-    const b = buckets[Math.min(5, Math.floor(localMonth(c.committedDate, timeZone) / 2))];
+    const b = buckets[Math.min(5, Math.floor(new Date(c.committedDate).getUTCMonth() / 2))];
     b.count++;
     if (classify(c.message.split("\n")[0]) === "fix") b.fixes++;
     const wd = localWeekday(c.committedDate, timeZone);
