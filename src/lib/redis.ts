@@ -7,12 +7,13 @@ let instance: Redis | null | undefined;
 export function redis() {
   if (instance === undefined) {
     instance =
-      process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN ? Redis.fromEnv() : null;
+      process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN ? Redis.fromEnv({ retry: { retries: 0 }, signal: () => AbortSignal.timeout(1500) })
+        : null;
   }
   return instance;
 }
 
-export type Bucket = "generate" | "generate-owner" | "generate-global" | "render" | "play" | "like";
+export type Bucket = "generate" | "generate-owner" | "generate-global" | "play" | "like";
 
 const HOUR = 60 * 60 * 1000;
 
@@ -20,7 +21,6 @@ const LIMITS: Record<Bucket, number> = {
   generate: 12,
   "generate-owner": 30,
   "generate-global": Number(process.env.ANON_SPINS_PER_HOUR ?? 1500),
-  render: 40,
   play: 60,
   like: 120,
 };

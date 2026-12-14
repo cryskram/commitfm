@@ -24,7 +24,8 @@ function client() {
     return Promise.reject(new Error("MongoDB recently unreachable, skipping until retry window"));
   }
   globalForMongo._mongo ??= new MongoClient(uri, {
-    maxPoolSize: 5,
+    maxPoolSize: 3,
+    maxIdleTimeMS: 60_000,
     serverSelectionTimeoutMS: 5000,
     appName: "commitfm",
   })

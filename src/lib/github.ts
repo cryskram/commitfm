@@ -100,7 +100,7 @@ async function send(body: string, token: string) {
         },
         body,
         cache: "no-store",
-        signal: AbortSignal.timeout(15000),
+        signal: AbortSignal.timeout(10000),
       });
     } catch {
       if (attempt >= 1) throw new GitHubError("upstream", "GitHub did not answer in time");
