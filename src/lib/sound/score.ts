@@ -231,17 +231,19 @@ function arrange(stats: AlbumStats, bars: number, future: boolean[], motif: numb
   const parts = Array.from({ length: 6 }, (_, i) => {
     const startBar = i === 0 ? 0 : barOfMonth(i * 2);
     const endBar = i === 5 ? bars : barOfMonth(i * 2 + 2);
-    const contributions = stats.calendar.slice(startBar * 7, endBar * 7).reduce((s, v) => s + Math.max(0, v), 0);
+    const days = stats.calendar.slice(startBar * 7, endBar * 7);
+    const contributions = days.reduce((s, v) => s + Math.max(0, v), 0);
+    const recorded = days.filter((v) => v >= 0).length;
     const unreached = future.slice(startBar, endBar).every(Boolean);
-    return { startBar, endBar, contributions, unreached };
+    return { startBar, endBar, contributions, rate: recorded ? contributions / recorded : 0, unreached };
   });
   const live = parts.map((p, i) => (p.unreached ? -1 : i)).filter((i) => i >= 0);
-  const max = Math.max(0, ...live.map((i) => parts[i].contributions));
-  const drop = max > 0 ? live.find((i) => parts[i].contributions === max)! : -1;
+  const max = Math.max(0, ...live.map((i) => parts[i].rate));
+  const drop = max > 0 ? live.find((i) => parts[i].rate === max)! : -1;
   const intro = live.find((i) => i !== drop) === live[0] ? live[0] : -1;
   const rest = live.filter((i) => i !== drop && i !== intro);
-  const breakdown =
-    live.length >= 4 && rest.length ? rest.reduce((a, b) => (parts[b].contributions < parts[a].contributions ? b : a)) : -1;
+  const quietest = rest.length ? rest.reduce((a, b) => (parts[b].rate < parts[a].rate ? b : a)) : -1;
+  const breakdown = live.length >= 4 && quietest >= 0 && parts[quietest].rate < max * 0.5 ? quietest : -1;
   return parts.map((p, i) => {
     const role: Role = p.unreached
       ? "outro"
@@ -251,7 +253,7 @@ function arrange(stats: AlbumStats, bars: number, future: boolean[], motif: numb
           ? "intro"
           : i === breakdown
             ? "breakdown"
-            : max > 0 && p.contributions / max >= 0.5
+            : max > 0 && p.rate / max >= 0.5
               ? "build"
               : "verse";
     return { startBar: p.startBar, endBar: p.endBar, role, motif: vary(motif, i, seed), contributions: p.contributions };

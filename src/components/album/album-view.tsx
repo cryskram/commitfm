@@ -693,7 +693,7 @@ function Workbench({
         right={
           <>
             <span>
-              Ln {Math.max(1, activeBar + 1)}, Col {Math.max(1, player.position.step + 1)}
+              Ln {Math.max(1, activeBar + 1)}, Col {Math.min(7, Math.max(1, player.position.step + 1))}
             </span>
             <span className="hidden sm:inline">{meta.score.bpm} BPM</span>
             <span className="hidden md:inline">space play</span>
