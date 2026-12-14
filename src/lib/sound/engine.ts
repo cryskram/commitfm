@@ -1,5 +1,5 @@
 import * as Tone from "tone";
-import { chordAt, degreeToMidi, rng, type Score } from "./score";
+import { chordAt, degreeToMidi, parts, rng, type Score } from "./score";
 import type { Preset } from "../genre";
 import { encodeWav } from "./wav";
 
@@ -143,7 +143,7 @@ function instruments(preset: Preset, dry: Tone.ToneAudioNode, send: Tone.ToneAud
   );
   out(bell, 0.5);
 
-  return { kick, snare, hat, bass, pad, lead, arp, bell };
+  return { kick, snare, hat, bass, pad, padFilter, lead, arp, bell };
 }
 
 export function wire(
@@ -187,6 +187,7 @@ export function wire(
   kit.bell.volume.value += Tone.gainToDb(Math.max(layer(2), 0.001));
 
   const groove = GROOVES[score.preset];
+  const padOpen = kit.padFilter.frequency.value as number;
   const stepSeconds = score.barSeconds / 8;
   const perBar = score.beatsPerBar * 4;
   const sixteenth = score.barSeconds / perBar;
@@ -211,12 +212,16 @@ export function wire(
     const future = score.future[bar];
     const chord = chordAt(score, bar);
     const roll = rng(score.seed + index * 7919);
+    const section = score.sections[score.sectionOf[bar]];
+    const play = parts(section.role, e, bar - section.startBar, section.endBar - section.startBar);
+    const motif = section.motif;
     const report = () => {
       if (draw && hooks.onStep && step >= 0) draw.schedule(() => hooks.onStep!(bar, step), time);
     };
 
+    if (inBar === 0) kit.padFilter.frequency.setValueAtTime(play.closed ? padOpen * 0.35 : padOpen, time);
     if (step === 0 && bar % 2 === 0) {
-      const velocity = future ? 0.25 : 0.35 + e * 0.45;
+      const velocity = future ? 0.25 : play.closed ? 0.25 + e * 0.2 : section.role === "drop" ? 0.85 : 0.35 + e * 0.45;
       if (score.preset !== "chiptune") {
         const voiced = score.voices > 3 ? [...chord, chord[0] + 12] : chord;
         kit.pad.triggerAttackRelease(voiced.map(hz), score.barSeconds * 1.9, time, velocity);
@@ -228,36 +233,37 @@ export function wire(
 
     if (future) return report();
 
-    if (e > groove.kickFloor && groove.kick.includes(at)) {
+    if (play.kick && e > groove.kickFloor && groove.kick.includes(at)) {
       kit.kick.triggerAttackRelease(hz(score.rootMidi - 12), "8n", time, 0.7 + e * 0.3);
     }
-    if (e > 0.3 && groove.snare.includes(at)) {
+    if (play.roll && inBar >= perBar / 2) {
+      kit.snare.triggerAttackRelease(sixteenth * 0.8, time, 0.2 + (inBar / perBar) * 0.7);
+    } else if (play.snare && e > 0.3 && groove.snare.includes(at)) {
       kit.snare.triggerAttackRelease(sixteenth * 1.6, time, 0.5 + e * 0.5);
     }
-    if (hit > 0 && (groove.hat.includes(at) || groove.open.includes(at))) {
+    if (play.hat && hit > 0 && (groove.hat.includes(at) || groove.open.includes(at))) {
       const open = groove.open.includes(at);
       kit.hat.triggerAttackRelease(sixteenth * (open ? 2 : 1), time, Math.min(1, hit * (0.35 + e * 0.6) * (open ? 1.5 : 1)));
       if (roll() < score.glitch * 0.4) {
         kit.hat.triggerAttackRelease(sixteenth * 0.5, time + sixteenth / 2, hit * 0.4);
       }
     }
-    if (e > 0.06 && groove.bass.includes(at)) {
+    if (play.bass && e > 0.06 && groove.bass.includes(at)) {
       const root = score.progression[Math.floor(bar / 2) % score.progression.length];
       const note = degreeToMidi(score, root) + (at === 14 && roll() < 0.3 ? 12 : 0);
       kit.bass.triggerAttackRelease(hz(note), sixteenth * 1.8, time, 0.55 + e * 0.4);
     }
-    if (step >= 0 && e > 0.4 && layer(1) > 0 && step % 2 === 1) {
+    if (step >= 0 && play.arp && layer(1) > 0 && step % 2 === 1) {
       kit.arp.triggerAttackRelease(hz(chord[(step + bar) % chord.length] + 12), stepSeconds * 0.5, time, 0.3 + e * 0.4);
     }
-    if (step >= 0 && e > 0.55) {
-      const degree = score.motif[step];
-      if (degree >= 0) {
-        const root = score.progression[Math.floor(bar / 2) % score.progression.length];
-        kit.lead.triggerAttackRelease(hz(degreeToMidi(score, degree + root, 1)), stepSeconds * 0.9, time, 0.45 + e * 0.4);
-      }
+    if (step >= 0 && play.lead && motif[step] >= 0) {
+      const root = score.progression[Math.floor(bar / 2) % score.progression.length];
+      const note = degreeToMidi(score, motif[step] + root, 1);
+      kit.lead.triggerAttackRelease(hz(note), stepSeconds * 0.9, time, play.leadVelocity);
+      if (play.double && step % 2 === 0) kit.arp.triggerAttackRelease(hz(note + 12), stepSeconds * 0.6, time, play.leadVelocity * 0.6);
     }
-    if (e > 0.7 && layer(2) > 0 && (step === 0 || step === 4)) {
-      const degree = score.motif[7 - step] >= 0 ? score.motif[7 - step] : 0;
+    if (play.bell && layer(2) > 0 && (step === 0 || step === 4)) {
+      const degree = motif[7 - step] >= 0 ? motif[7 - step] : 0;
       kit.bell.triggerAttackRelease(hz(degreeToMidi(score, degree, 2)), score.barSeconds, time, 0.3);
     }
 

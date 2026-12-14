@@ -269,3 +269,36 @@ export function chordAt(score: Score, bar: number, size = 3) {
   const root = score.progression[Math.floor(bar / 2) % score.progression.length];
   return Array.from({ length: size }, (_, i) => degreeToMidi(score, root + i * 2, 1));
 }
+
+export type Parts = {
+  kick: boolean;
+  snare: boolean;
+  hat: boolean;
+  bass: boolean;
+  arp: boolean;
+  lead: boolean;
+  bell: boolean;
+  double: boolean;
+  roll: boolean;
+  closed: boolean;
+  leadVelocity: number;
+};
+
+export function parts(role: Role, e: number, barInSection: number, length: number): Parts {
+  const last = barInSection === length - 1;
+  const drums = role === "verse" || role === "build" || role === "drop" || (role === "intro" && barInSection >= length - 2);
+  const scale = role === "outro" ? 0.5 : role === "intro" ? 0.8 : 1;
+  return {
+    kick: drums,
+    snare: drums,
+    hat: drums || role === "intro",
+    bass: drums,
+    arp: role === "build" || role === "drop",
+    lead: true,
+    bell: role === "drop",
+    double: role === "drop",
+    roll: role === "build" && last,
+    closed: role === "breakdown" || role === "outro",
+    leadVelocity: (0.3 + clamp(e, 0, 1) * 0.5) * scale,
+  };
+}
