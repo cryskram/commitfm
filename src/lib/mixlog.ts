@@ -9,20 +9,20 @@ export function weekLabel(stats: AlbumStats, bar: number) {
 
 export function barLine(stats: AlbumStats, score: Score, bar: number) {
   const count = stats.calendar.slice(bar * 7, bar * 7 + 7).reduce((s, v) => s + Math.max(0, v), 0);
-  const e = score.energy[bar] ?? 0;
   const wk = `wk ${String(bar + 1).padStart(2, "0")} ${weekLabel(stats, bar)}`;
   if (score.future[bar]) return { tone: "dim" as const, text: `${wk}  not recorded yet → outro fade` };
+  const role = score.sections[score.sectionOf[bar]]?.role ?? "verse";
   const what =
-    e > 0.7
-      ? "DROP: full band, lead melody on"
-      : e > 0.55
-        ? "chorus: melody comes in"
-        : e > 0.4
-          ? "groove: bass + arp"
-          : e > 0.12
-            ? "kick + hats"
-            : count > 0
-              ? "near silence: pad only"
-              : "breakdown: nobody committed";
-  return { tone: e > 0.7 ? ("hot" as const) : e > 0.12 ? ("ok" as const) : ("dim" as const), text: `${wk}  ${String(count).padStart(3)} commits → ${what}` };
+    count === 0
+      ? `${role}: nobody committed, pad and melody`
+      : role === "drop"
+        ? "DROP: full band, lead doubled"
+        : role === "build"
+          ? "build: arp joins, snare rolls in"
+          : role === "breakdown"
+            ? "breakdown: pad and melody only"
+            : role === "intro"
+              ? "intro: melody first, drums later"
+              : "verse: drums, bass, melody";
+  return { tone: role === "drop" ? ("hot" as const) : count > 0 ? ("ok" as const) : ("dim" as const), text: `${wk}  ${String(count).padStart(3)} commits → ${what}` };
 }

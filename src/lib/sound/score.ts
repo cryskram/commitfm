@@ -3,6 +3,12 @@ import { genreFor, type Preset } from "../genre";
 
 export type Mode = "major" | "dorian" | "minor";
 
+export type Role = "intro" | "verse" | "build" | "drop" | "breakdown" | "outro";
+
+export type Voice = "arp" | "bell" | "pluck" | "keys";
+
+export type Section = { startBar: number; endBar: number; role: Role; motif: number[]; contributions: number };
+
 export type Score = {
   seed: number;
   preset: Preset;
@@ -26,6 +32,11 @@ export type Score = {
   motif: number[];
   motifLetters: string[];
   layers: { name: string; gain: number }[];
+  sections: Section[];
+  sectionOf: number[];
+  streakBar: number | null;
+  stutter: boolean[];
+  voicesByLanguage: { name: string; voice: Voice; gain: number }[];
   barSeconds: number;
   duration: number;
 };
@@ -151,13 +162,20 @@ export function buildScore(stats: AlbumStats): Score {
   const progression = choices[Math.floor(rand() * choices.length)];
 
   const motifLetters = stats.login.replace(/[^a-z0-9]/gi, "").toLowerCase().slice(0, 8).split("");
-  const motif = Array.from({ length: 8 }, (_, i) => {
-    const ch = motifLetters[i];
-    if (!ch) return -1;
-    return ch.charCodeAt(0) % 9;
-  });
+  const motif = Array.from({ length: 8 }, (_, i) =>
+    motifLetters.length ? motifLetters[i % motifLetters.length].charCodeAt(0) % 9 : [0, 2, 4, 2, 0, 4, 3, 1][i],
+  );
 
   const layers = stats.languages.slice(0, 4).map((l) => ({ name: l.name, gain: clamp(0.35 + l.share, 0.35, 1) }));
+  const voicesByLanguage = layers.map((l) => ({ ...l, voice: VOICES[hashString(l.name) % VOICES.length] }));
+
+  const sections = arrange(stats, bars, future, motif, seed);
+  const sectionOf = Array.from({ length: bars }, (_, bar) => sections.findIndex((x) => bar >= x.startBar && bar < x.endBar));
+  const streakWeek = stats.streak.longestEnd
+    ? Math.floor((Date.parse(stats.streak.longestEnd) - Date.parse(stats.calendarStart)) / WEEK_MS)
+    : NaN;
+  const streakBar = streakWeek >= 0 && streakWeek < bars && !future[streakWeek] ? streakWeek : null;
+  const stutter = sections.map((_, i) => (stats.periods?.[i]?.fixShare ?? 0) >= 0.3);
 
   const barSeconds = (beatsPerBar * 60) / bpm;
 
@@ -184,9 +202,60 @@ export function buildScore(stats: AlbumStats): Score {
     motif,
     motifLetters,
     layers,
+    sections,
+    sectionOf,
+    streakBar,
+    stutter,
+    voicesByLanguage,
     barSeconds,
     duration: bars * barSeconds + 4,
   };
+}
+
+const WEEK_MS = 7 * 86_400_000;
+
+const VOICES: Voice[] = ["arp", "bell", "pluck", "keys"];
+
+function vary(base: number[], i: number, seed: number) {
+  if (i === 0) return base;
+  const kind = (Math.floor(rng(seed + i * 101)() * 4) + i) % 4;
+  if (kind === 0) return base.map((n) => n + 2);
+  if (kind === 1) return [...base].reverse();
+  if (kind === 2) return base.map((n, j) => (j % 2 ? -1 : n));
+  return base.map((n, j) => (j < 4 ? n : 8 - base[j - 4]));
+}
+
+function arrange(stats: AlbumStats, bars: number, future: boolean[], motif: number[], seed: number): Section[] {
+  const start = Date.parse(`${stats.calendarStart}T00:00:00Z`);
+  const barOfMonth = (m: number) => clamp(Math.floor((Date.UTC(stats.year, m, 1) - start) / WEEK_MS), 0, bars);
+  const parts = Array.from({ length: 6 }, (_, i) => {
+    const startBar = i === 0 ? 0 : barOfMonth(i * 2);
+    const endBar = i === 5 ? bars : barOfMonth(i * 2 + 2);
+    const contributions = stats.calendar.slice(startBar * 7, endBar * 7).reduce((s, v) => s + Math.max(0, v), 0);
+    const unreached = future.slice(startBar, endBar).every(Boolean);
+    return { startBar, endBar, contributions, unreached };
+  });
+  const live = parts.map((p, i) => (p.unreached ? -1 : i)).filter((i) => i >= 0);
+  const max = Math.max(0, ...live.map((i) => parts[i].contributions));
+  const drop = max > 0 ? live.find((i) => parts[i].contributions === max)! : -1;
+  const intro = live.find((i) => i !== drop) === live[0] ? live[0] : -1;
+  const rest = live.filter((i) => i !== drop && i !== intro);
+  const breakdown =
+    live.length >= 4 && rest.length ? rest.reduce((a, b) => (parts[b].contributions < parts[a].contributions ? b : a)) : -1;
+  return parts.map((p, i) => {
+    const role: Role = p.unreached
+      ? "outro"
+      : i === drop
+        ? "drop"
+        : i === intro
+          ? "intro"
+          : i === breakdown
+            ? "breakdown"
+            : max > 0 && p.contributions / max >= 0.5
+              ? "build"
+              : "verse";
+    return { startBar: p.startBar, endBar: p.endBar, role, motif: vary(motif, i, seed), contributions: p.contributions };
+  });
 }
 
 export function degreeToMidi(score: Pick<Score, "rootMidi" | "scale">, degree: number, octave = 0) {

@@ -86,17 +86,7 @@ function trackNote(p: Period | undefined, months: string, unreleased: boolean, c
 
 export function tracklist(stats: AlbumStats, score: Score): Track[] {
   const r = rng(score.seed ^ 0x9e3779b9);
-  const start = Date.parse(`${stats.calendarStart}T00:00:00Z`);
-  const barOfMonth = (m: number) =>
-    Math.max(0, Math.min(score.bars, Math.floor((Date.UTC(stats.year, m, 1) - start) / (7 * 86_400_000))));
-
-  const groups = Array.from({ length: 6 }, (_, i) => {
-    const startBar = barOfMonth(i * 2);
-    const endBar = i === 5 ? score.bars : barOfMonth(i * 2 + 2);
-    const contributions = stats.calendar.slice(startBar * 7, endBar * 7).reduce((s, v) => s + Math.max(0, v), 0);
-    const unreleased = score.future.slice(startBar, endBar).every(Boolean);
-    return { startBar, endBar, contributions, unreleased };
-  });
+  const groups = score.sections.map((x) => ({ ...x, unreleased: x.role === "outro" }));
 
   const nonZero = groups.filter((g) => !g.unreleased).map((g) => g.contributions);
   const max = Math.max(1, ...nonZero);
