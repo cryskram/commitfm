@@ -22,6 +22,11 @@ export async function POST(req: Request, ctx: { params: Promise<{ login: string 
   if (!record?.ownerStats) {
     return NextResponse.json({ error: "no-album", message: "Open your record while signed in first." }, { status: 409 });
   }
-  await setVisibility(login, visibility);
+  try {
+    await setVisibility(login, visibility);
+  } catch (err) {
+    console.error("visibility save failed", err);
+    return NextResponse.json({ error: "unavailable", message: "Could not save that right now. Nothing changed, try again in a minute." }, { status: 503 });
+  }
   return NextResponse.json({ visibility });
 }

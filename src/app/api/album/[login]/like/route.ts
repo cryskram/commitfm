@@ -17,5 +17,10 @@ export async function POST(req: Request, ctx: { params: Promise<{ login: string 
   if (record?.visibility !== "wall") {
     return NextResponse.json({ error: "not-on-wall", message: "Only albums on the wall can be liked." }, { status: 409 });
   }
-  return NextResponse.json(await toggleLike(login, who.login));
+  try {
+    return NextResponse.json(await toggleLike(login, who.login));
+  } catch (err) {
+    console.error("like failed", err);
+    return NextResponse.json({ error: "unavailable", message: "Likes are unavailable right now. Try again in a minute." }, { status: 503 });
+  }
 }

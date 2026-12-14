@@ -57,37 +57,44 @@ export async function loadRecord(login: string): Promise<AlbumRecord | null> {
 
 export const getRecord = cache(loadRecord);
 
-async function saveRecord(login: string, patch: Partial<AlbumRecord>) {
+async function saveRecord(
+  login: string,
+  patch: Partial<AlbumRecord>,
+  opts: { strict?: boolean; inc?: { likes?: number } } = {},
+): Promise<AlbumRecord> {
+  const applyInc = (rec: AlbumRecord): AlbumRecord => ({ ...rec, likes: Math.max(0, rec.likes + (opts.inc?.likes ?? 0)) });
   const keepLocally = () => {
-    const prev = memory.get(login)?.record ?? emptyRecord(login);
-    remember(login, { ...prev, ...patch, updatedAt: new Date() });
+    const next = applyInc({ ...(memory.get(login)?.record ?? emptyRecord(login)), ...patch, updatedAt: new Date() });
+    remember(login, next);
+    return next;
   };
   const r = redis();
   try {
     if (hasDatabase()) {
+      const skip = new Set([...Object.keys(patch), ...Object.keys(opts.inc ?? {}), "updatedAt", "login", "year"]);
       const doc = await (await albums()).findOneAndUpdate(
         { login, year: SEASON },
         {
           $set: { ...patch, updatedAt: new Date() },
-          $setOnInsert: {
-            ...Object.fromEntries(
-              Object.entries(emptyRecord(login)).filter(([k]) => !(k in patch) && k !== "updatedAt" && k !== "login" && k !== "year"),
-            ),
-          },
+          ...(opts.inc ? { $inc: opts.inc } : {}),
+          $setOnInsert: Object.fromEntries(Object.entries(emptyRecord(login)).filter(([k]) => !skip.has(k))),
         },
         { upsert: true, returnDocument: "after", projection: { _id: 0 } },
       );
       memory.delete(login);
       if (doc && r) await r.set(cacheKey(login), doc, { ex: CACHE_TTL }).catch(() => null);
-    } else if (r) {
-      const prev = (await r.get<AlbumRecord>(cacheKey(login))) ?? emptyRecord(login);
-      await r.set(cacheKey(login), { ...prev, ...patch, updatedAt: new Date() }, { ex: CACHE_TTL });
-    } else {
-      keepLocally();
+      return doc ?? applyInc({ ...emptyRecord(login), ...patch });
     }
+    if (r) {
+      const next = applyInc({ ...((await r.get<AlbumRecord>(cacheKey(login))) ?? emptyRecord(login)), ...patch, updatedAt: new Date() });
+      await r.set(cacheKey(login), next, { ex: CACHE_TTL });
+      return next;
+    }
+    return keepLocally();
   } catch (err) {
+    if (opts.strict) throw err;
     console.error("record store failed, keeping it in memory", err);
-    keepLocally();
+    return keepLocally();
   }
 }
 
@@ -151,7 +158,7 @@ export async function pressAlbum(opts: {
 
   const r = redis();
   const lockKey = `lock:${SEASON}:${login}:${asOwner ? "o" : "p"}`;
-  const locked = r ? await r.set(lockKey, 1, { nx: true, ex: 40 }).catch(() => "OK") : "OK";
+  const locked = r ? await r.set(lockKey, 1, { nx: true, ex: 90 }).catch(() => "OK") : "OK";
   if (!locked) throw new AlbumError("busy", "This album is already being cut");
 
   try {
@@ -197,7 +204,7 @@ export function summarize(stats: AlbumStats): AlbumSummary {
 }
 
 export async function setVisibility(login: string, visibility: Visibility) {
-  await saveRecord(login, { visibility });
+  await saveRecord(login, { visibility }, { strict: true });
 }
 
 const localLikes = (globalThis as unknown as { _likes?: Map<string, Set<string>> })._likes ?? new Map<string, Set<string>>();
@@ -211,7 +218,7 @@ export async function toggleLike(login: string, liker: string) {
     if (liked) set.add(liker);
     else set.delete(liker);
     localLikes.set(key, set);
-    await saveRecord(login, { likes: set.size });
+    await saveRecord(login, { likes: set.size }, { strict: true });
     return { liked, likes: set.size };
   }
   const col = await likeStore();
@@ -223,9 +230,8 @@ export async function toggleLike(login: string, liker: string) {
     await col.deleteOne({ login, year: SEASON, liker });
     liked = false;
   }
-  const likes = await col.countDocuments({ login, year: SEASON });
-  await saveRecord(login, { likes });
-  return { liked, likes };
+  const saved = await saveRecord(login, {}, { strict: true, inc: { likes: liked ? 1 : -1 } });
+  return { liked, likes: Math.max(0, saved.likes) };
 }
 
 export async function hasLiked(login: string, liker: string) {
