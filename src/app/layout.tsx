@@ -9,12 +9,14 @@ const martian = Martian_Mono({ variable: "--font-martian", subsets: ["latin"], a
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "commitFM: your year in code, spinning on vinyl",
-    template: "%s on commitFM",
+    default: "commitFM: your GitHub year in review, spinning on vinyl",
+    template: "%s | commitFM",
   },
   description:
-    "Type a GitHub username. commitFM turns that year of commits into a record you can play: the contribution graph is the drum pattern, the top language picks the genre, the username writes the melody.",
-  openGraph: { siteName: "commitFM", type: "website" },
+    "Your GitHub year in review as a record you can play. Type a username: the contribution graph becomes the drums, the top language picks the genre, the username writes the melody.",
+  applicationName: "commitFM",
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1 } },
+  openGraph: { siteName: "commitFM", type: "website", locale: "en_US" },
   twitter: { card: "summary_large_image" },
 };
 

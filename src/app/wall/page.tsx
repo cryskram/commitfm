@@ -7,12 +7,14 @@ import { wall } from "@/lib/album";
 import { sparkline } from "@/lib/sparkline";
 import { ACCENTS } from "@/lib/palette";
 import type { Preset } from "@/lib/genre";
-import { SEASON } from "@/lib/season";
+import { SEASON, SITE_URL } from "@/lib/season";
+import { JsonLd } from "@/components/json-ld";
 
 export const metadata: Metadata = {
-  title: "The wall",
-  description: `Every commitFM record from ${SEASON} that its owner chose to put up, ranked by likes.`,
+  title: `The wall: ${SEASON} GitHub years in review, ranked`,
+  description: `Developers' ${SEASON} GitHub years turned into songs you can play, put up by their owners and ranked by likes.`,
   alternates: { canonical: "/wall" },
+  openGraph: { url: "/wall", siteName: "commitFM", type: "website", locale: "en_US" },
 };
 
 const GENRES: Preset[] = ["synthwave", "lofi", "techno", "house", "chiptune", "jazz", "dnb", "dreampop", "ambient"];
@@ -46,8 +48,23 @@ async function Chart({ searchParams }: { searchParams: PageProps<"/wall">["searc
   const genre = GENRES.find((g) => g === raw);
   const entries = await wall({ genre }).catch(() => []);
 
+  const list = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: `The commitFM wall, ${SEASON}`,
+    itemListOrder: "https://schema.org/ItemListOrderDescending",
+    numberOfItems: entries.length,
+    itemListElement: entries.map((e, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: `${SITE_URL}/@${e.login}`,
+      name: e.summary?.title ? `${e.summary.title} by @${e.login}` : `@${e.login}`,
+    })),
+  };
+
   return (
     <>
+      {genre ? null : <JsonLd data={list} />}
       <p className="mt-10 text-[0.9rem]">
         <span className="text-kw">$ </span>commitfm wall {genre ? <span className="text-str">--genre={genre}</span> : null}{" "}
         <span className="text-dim">--sort=likes</span>
