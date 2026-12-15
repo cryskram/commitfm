@@ -32,9 +32,11 @@ const DEMO: number[] = (() => {
 
 const EXAMPLES = [
   { login: "torvalds", file: "torvalds.c" },
-  { login: "gaearon", file: "gaearon.js" },
-  { login: "sindresorhus", file: "sindresorhus.ts" },
-  { login: "antfu", file: "antfu.vue" },
+  { login: "mitchellh", file: "mitchellh.zig" },
+  { login: "simonw", file: "simonw.py" },
+  { login: "JakeWharton", file: "JakeWharton.kt" },
+  { login: "dhh", file: "dhh.sh" },
+  { login: "yyx990803", file: "yyx990803.ts" },
 ];
 
 const MIX = [
