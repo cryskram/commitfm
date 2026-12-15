@@ -37,9 +37,29 @@ export type Score = {
   streakBar: number | null;
   stutter: boolean[];
   voicesByLanguage: { name: string; voice: Voice; gain: number }[];
+  makeup: number;
   barSeconds: number;
   duration: number;
 };
+
+const LEVEL: Record<Preset, number> = {
+  synthwave: -18.9,
+  lofi: -21.9,
+  techno: -17.6,
+  house: -17.7,
+  chiptune: -18.1,
+  jazz: -19.9,
+  dreampop: -22.8,
+  dnb: -20.1,
+  ambient: -25.8,
+};
+
+export function makeupGain(preset: Preset, energy: number[], future: boolean[]) {
+  const live = energy.filter((_, b) => !future[b]);
+  const fill = live.reduce((s, v) => s + v, 0) / (live.length || 1);
+  const predicted = LEVEL[preset] + 7 * Math.log10(Math.max(fill, 0.05) / 0.65);
+  return 10 ** (clamp(-18 - predicted, 0, 8) / 20);
+}
 
 const SCALES: Record<Mode, number[]> = {
   major: [0, 2, 4, 5, 7, 9, 11],
@@ -207,6 +227,7 @@ export function buildScore(stats: AlbumStats): Score {
     streakBar,
     stutter,
     voicesByLanguage,
+    makeup: makeupGain(preset, energy, future),
     barSeconds,
     duration: bars * barSeconds + 4,
   };

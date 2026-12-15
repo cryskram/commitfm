@@ -162,6 +162,11 @@ function instruments(preset: Preset, dry: Tone.ToneAudioNode, send: Tone.ToneAud
   return { kick, snare, hat, bass, pad, padFilter, lead, arp, bell, click };
 }
 
+function softClip(x: number) {
+  const v = Math.abs(x * 2);
+  return Math.sign(x) * (v < 0.8 ? v : 0.8 + 0.2 * Math.tanh((v - 0.8) / 0.2));
+}
+
 export function wire(
   score: Score,
   transport: Transport,
@@ -176,11 +181,17 @@ export function wire(
   const master = keep(new Tone.Gain(1));
   const limiter = keep(new Tone.Limiter(-1));
   const comp = keep(new Tone.Compressor({ threshold: -20, ratio: 3, attack: 0.01, release: 0.2 }));
+  const trim = keep(new Tone.Gain(score.makeup));
   master.connect(comp);
-  comp.connect(limiter);
-  limiter.toDestination();
+  comp.connect(trim);
+  const headroom = keep(new Tone.Gain(0.5));
+  const clipper = keep(new Tone.WaveShaper(softClip, 4096));
+  trim.connect(limiter);
+  limiter.connect(headroom);
+  headroom.connect(clipper);
+  clipper.toDestination();
   const meter = keep(new Tone.Meter({ channelCount: 2, smoothing: 0.55 }));
-  limiter.connect(meter);
+  clipper.connect(meter);
 
   const reverb = keep(new Tone.Reverb({ decay: score.reverbDecay, preDelay: 0.02, wet: 1 }));
   const reverbReturn = keep(new Tone.Gain(score.reverbWet));
