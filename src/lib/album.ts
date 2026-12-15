@@ -247,7 +247,7 @@ export async function wall(opts: { genre?: string; limit?: number }) {
   if (opts.genre) filter.genre = opts.genre;
   try {
     return await (await albums())
-      .find(filter, { projection: { _id: 0, login: 1, likes: 1, plays: 1, genre: 1, summary: 1 } })
+      .find(filter, { projection: { _id: 0, login: 1, likes: 1, plays: 1, genre: 1, summary: 1, updatedAt: 1 } })
       .sort({ likes: -1, plays: -1 })
       .limit(opts.limit ?? 60)
       .toArray();
