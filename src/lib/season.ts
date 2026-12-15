@@ -1,6 +1,6 @@
 export const SEASON = 2026;
 
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://commitfm.vercel.app";
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://commitfm.vageesh.in";
 
 export const LOGIN_PATTERN = /^[a-z\d](?:[a-z\d]|-(?=[a-z\d])){0,38}$/i;
 

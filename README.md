@@ -2,7 +2,7 @@
 
 Now playing: your commits.
 
-commitFM turns a year on GitHub into a vinyl record you can play, scratch and share. The whole site is a developer workstation: type `commitfm spin @username` in the terminal and your year comes back as a song, a tracklist, liner notes, credits and a shareable page at `commitfm.vercel.app/@username`.
+commitFM turns a year on GitHub into a vinyl record you can play, scratch and share. The whole site is a developer workstation: type `commitfm spin @username` in the terminal and your year comes back as a song, a tracklist, liner notes, credits and a shareable page at `commitfm.vageesh.in/@username`.
 
 ## Features
 
@@ -82,9 +82,9 @@ The only variable you need locally is `GITHUB_TOKENS`. Without MongoDB and Redis
 
 | Variable | Purpose |
 | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Public URL, used for share links and badges. Defaults to `https://commitfm.vercel.app`. |
+| `NEXT_PUBLIC_SITE_URL` | Public URL, used for share links and badges. Defaults to `https://commitfm.vageesh.in`. |
 | `AUTH_SECRET` | Auth.js secret. Generate with `npx auth secret`. |
-| `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | GitHub OAuth app credentials. Callback URL: `https://commitfm.vercel.app/api/auth/callback/github`. |
+| `AUTH_GITHUB_ID`, `AUTH_GITHUB_SECRET` | GitHub OAuth app credentials. Callback URL: `https://commitfm.vageesh.in/api/auth/callback/github`. |
 | `GITHUB_TOKENS` | Comma-separated tokens used for signed-out lookups. Fine-grained tokens with no extra permissions are enough for public data. Each one adds 5,000 points an hour. |
 | `MONGODB_URI`, `MONGODB_DB` | MongoDB Atlas connection string and database name. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis REST credentials. |

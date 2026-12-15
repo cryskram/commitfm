@@ -31,6 +31,16 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "commitfm.vercel.app" }],
+        destination: "https://commitfm.vageesh.in/:path*",
+        permanent: true,
+      },
+    ];
+  },
   async rewrites() {
     return [{ source: "/@:login", destination: "/u/:login" }];
   },

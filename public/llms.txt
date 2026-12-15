@@ -6,9 +6,9 @@ The song is generated in the browser from public GitHub activity, deterministica
 
 ## Pages
 
-- [Home](https://commitfm.vercel.app/): type a GitHub username to spin a record.
-- [A record](https://commitfm.vercel.app/@torvalds): `/@username` shows that person's record, playable in the browser, with files like tracklist.md, languages.json, hours.log, stats.ts, lyrics.txt, credits.txt and share.sh.
-- [The wall](https://commitfm.vercel.app/wall): records whose owners chose to make them public, ranked by likes.
+- [Home](https://commitfm.vageesh.in/): type a GitHub username to spin a record.
+- [A record](https://commitfm.vageesh.in/@torvalds): `/@username` shows that person's record, playable in the browser, with files like tracklist.md, languages.json, hours.log, stats.ts, lyrics.txt, credits.txt and share.sh.
+- [The wall](https://commitfm.vageesh.in/wall): records whose owners chose to make them public, ranked by likes.
 
 ## How the music is made
 
