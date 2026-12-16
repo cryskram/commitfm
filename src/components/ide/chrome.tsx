@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Icon } from "@/components/icon";
 
 export function TitleBar({ path, onPalette, right }: { path: string; onPalette?: () => void; right?: ReactNode }) {
   return (
@@ -27,6 +28,16 @@ export function TitleBar({ path, onPalette, right }: { path: string; onPalette?:
         <Link href="/wall" className="text-dim hover:text-fg">
           the-wall
         </Link>
+        <a
+          href="https://github.com/cryskram/commitFM"
+          target="_blank"
+          rel="noopener"
+          aria-label="Source code on GitHub"
+          className="flex items-center gap-1.5 text-dim hover:text-fg"
+        >
+          <Icon name="github" />
+          <span className="hidden sm:inline">source</span>
+        </a>
         {right}
       </span>
     </header>
