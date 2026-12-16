@@ -23,6 +23,7 @@ import {
 import { usePlayer } from "./use-player";
 import { Sequencer } from "./sequencer";
 import { PressBar } from "@/components/ide/pressbar";
+import { Icon } from "@/components/icon";
 
 export type Payload = {
   stats: AlbumStats;
@@ -515,10 +516,23 @@ function Workbench({
 
             <div className="flex flex-wrap items-center gap-2 border-t border-line py-3">
               {[
-                { label: "Previous track", icon: "⏮", run: () => jump(-1) },
-                { label: playing ? "Pause" : "Play", icon: playing ? "❚❚ pause" : "▶ play", run: toggle, main: true },
-                { label: "Stop", icon: "■", run: player.stop },
-                { label: "Next track", icon: "⏭", run: () => jump(1) },
+                { label: "Previous track", icon: <Icon name="prev" />, run: () => jump(-1) },
+                {
+                  label: playing ? "Pause" : "Play",
+                  icon: playing ? (
+                    <>
+                      <Icon name="pause" /> pause
+                    </>
+                  ) : (
+                    <>
+                      <Icon name="play" /> play
+                    </>
+                  ),
+                  run: toggle,
+                  main: true,
+                },
+                { label: "Stop", icon: <Icon name="stop" />, run: player.stop },
+                { label: "Next track", icon: <Icon name="next" />, run: () => jump(1) },
               ].map((b) => (
                 <button
                   key={b.label}
@@ -526,7 +540,7 @@ function Workbench({
                   aria-label={b.label}
                   title={b.label}
                   onClick={b.run}
-                  className={`h-9 cursor-pointer rounded border px-3 text-[0.82rem] ${
+                  className={`inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded border px-3 text-[0.82rem] ${
                     b.main ? "min-w-[6.5rem] border-accent bg-accent font-bold text-bg" : "border-line bg-panel-2 text-fg hover:border-accent"
                   }`}
                 >
@@ -536,17 +550,17 @@ function Workbench({
               <button
                 type="button"
                 onClick={() => openFile("share")}
-                className="h-9 cursor-pointer rounded border border-accent px-3 text-[0.82rem] text-accent hover:bg-accent hover:text-bg"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded border border-accent px-3 text-[0.82rem] text-accent hover:bg-accent hover:text-bg"
               >
-                ⇪ share card
+                <Icon name="share" /> share card
               </button>
               <button
                 type="button"
                 onClick={() => void record()}
                 disabled={rendering}
-                className="h-9 cursor-pointer rounded border border-line bg-panel-2 px-3 text-[0.82rem] text-err hover:border-err disabled:opacity-60"
+                className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded border border-line bg-panel-2 px-3 text-[0.82rem] text-err hover:border-err disabled:opacity-60"
               >
-                {rendering ? "● rendering" : "● export wav"}
+                <Icon name="dot" /> {rendering ? "rendering" : "export wav"}
               </button>
               <span className="ml-auto text-num tabular-nums">
                 {formatTime(player.seconds)} / {formatTime(meta.score.duration)}
@@ -695,7 +709,10 @@ function Workbench({
         left={
           <>
             <span>⎇ main</span>
-            <span>{playing ? "▶ playing" : player.state === "paused" ? "❚❚ paused" : "● ready"}</span>
+            <span className="inline-flex items-center gap-1">
+              <Icon name={playing ? "play" : player.state === "paused" ? "pause" : "dot"} />
+              {playing ? "playing" : player.state === "paused" ? "paused" : "ready"}
+            </span>
             <span className="hidden sm:inline">@{login}</span>
           </>
         }
@@ -739,7 +756,7 @@ function Like({ login, likes: initialLikes, liked: initialLiked }: { login: stri
           setLikes(body.likes);
           setError(null);
         }}
-        className={`h-9 cursor-pointer rounded border px-3 text-[0.82rem] ${liked ? "border-kw bg-kw text-bg" : "border-line bg-panel-2 text-fg hover:border-kw"}`}
+        className={`inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded border px-3 text-[0.82rem] ${liked ? "border-kw bg-kw text-bg" : "border-line bg-panel-2 text-fg hover:border-kw"}`}
       >
         ♥ {likes.toLocaleString("en-US")}
       </button>

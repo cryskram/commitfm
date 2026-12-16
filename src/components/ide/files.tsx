@@ -10,6 +10,7 @@ import { SITE_URL } from "@/lib/season";
 import { C, K, N, S } from "./syntax";
 import { caption } from "@/lib/caption";
 import { PressBar } from "./pressbar";
+import { Icon } from "@/components/icon";
 
 const n = (v: number) => v.toLocaleString("en-US");
 const bar = (ratio: number, width = 24) => {
@@ -64,7 +65,7 @@ export function TracklistFile({
                     }`}
                   >
                     <span className="text-dim">
-                      {current === i ? "▶ " : "- "}
+                      {current === i ? <Icon name="play" className="mr-1 align-[-0.05em]" /> : "- "}
                       {t.side}
                       {t.number}
                     </span>
@@ -483,7 +484,7 @@ export function ShareFile({
               disabled={busy}
               onClick={() => void share()}
             >
-              ⇪ share card
+              <Icon name="share" className="mr-1.5 align-[-0.1em]" />share card
             </button>
             <button
               type="button"
