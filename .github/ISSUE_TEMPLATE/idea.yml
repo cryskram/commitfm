@@ -1,0 +1,15 @@
+name: Idea or genre request
+description: A new genre for a language, a persona, a track title or a feature
+labels: [idea]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: For a genre, name the language, the genre and a funny label, like "Zig → techno, Comptime industrial".
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it would make records better

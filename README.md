@@ -106,4 +106,12 @@ The only variable you need locally is `GITHUB_TOKENS`. Without MongoDB and Redis
 | `/api/badge/:login` | GET | SVG badge for a profile README. |
 | `/api/card/:login` | GET | PNG overview card. `?format=story` (1080×1920) or `wide` (1200×630), `&download=1` to save. |
 
+## Contributing
+
+Contributions are welcome, from a genre for your favourite language to a new instrument. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, where things live and good first changes.
+
+## License
+
+[MIT](LICENSE)
+
 Not affiliated with GitHub or Spotify.
