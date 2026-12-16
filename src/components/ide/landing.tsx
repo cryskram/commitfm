@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -29,6 +30,10 @@ const DEMO: number[] = (() => {
       : 0;
   });
 })();
+
+const WELCOME: Line[] = [
+  { kind: "info", text: "commitFM v2026.12 · type a GitHub username and hit enter" },
+];
 
 const EXAMPLES = [
   { login: "torvalds", file: "torvalds.c" },
@@ -87,14 +92,17 @@ export function LandingIDE({
   const [palette, setPalette] = useState(false);
   const [tab, setTab] = useState<"vinyl" | "privacy" | "mix">("vinyl");
   const [value, setValue] = useState("");
-  const [log, setLog] = useState<Line[]>([
-    {
-      kind: "info",
-      text: "commitFM v2026.12 · type a GitHub username and hit enter",
-    },
-  ]);
+  const [log, setLog] = useState<Line[]>(WELCOME);
   const input = useRef<HTMLInputElement>(null);
   usePaletteShortcut(setPalette);
+
+  useLayoutEffect(
+    () => () => {
+      setValue("");
+      setLog(WELCOME);
+    },
+    [],
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
