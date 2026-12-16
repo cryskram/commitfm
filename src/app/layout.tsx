@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Martian_Mono } from "next/font/google";
+import Script from "next/script";
 import { SITE_URL } from "@/lib/season";
 import "./globals.css";
 
@@ -27,7 +28,14 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${jetbrains.variable} ${martian.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Script
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon='{"token": "bc5848d30a9b4dbab957893b5537c2aa"}'
+          strategy="lazyOnload"
+        />
+      </body>
     </html>
   );
 }

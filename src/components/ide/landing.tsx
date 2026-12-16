@@ -419,6 +419,13 @@ export function LandingIDE({
                   Only you, anyone with the link, or the link plus the public
                   wall. You decide, and you can change it any time.
                 </p>
+                <p>
+                  <span className="text-type">##</span> Visit counts
+                </p>
+                <p className="text-dim">
+                  Cloudflare Web Analytics counts page views and countries. No
+                  cookies, no ad tracking, nothing tied to your GitHub account.
+                </p>
               </article>
             )}
           </div>
